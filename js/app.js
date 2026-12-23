@@ -23,7 +23,7 @@
       doorCheck: "Pastikan pintu ini dibuka; pelan hanya menandakannya sebagai laluan keluar.",
       yardWalk: "Jalan melalui halaman antara blok.", yardUnverified: "Laluan antara Blok D dan Blok C ini tidak dilukis pada pelan. Ikut papan tanda.",
       ileave: { room: "Keluar dari bilik", stairs: "Dari tangga", lift: "Dari lif" }, istraight: m => `jalan ${m} m`, ileft: m => `belok kiri, jalan ${m} m`, iright: m => `belok kanan, jalan ${m} m`, sleft: "di sebelah kiri", sright: "di sebelah kanan", stairsAt: { level: "Tangga", lift: "Lif", exit: "Pintu keluar", toRoom: "Pintu" },
-      approx: (b, f) => `Bilik ini ada dalam direktori, tetapi tidak dilabel pada pelan ${f}. Cari papan namanya di Blok ${b}, ${f}.`, many: "Ada lebih daripada satu bilik. Semak papan nama di pintu.", signCode: (l, f) => `Nombor pintu: ${l} (${f}).`,
+      approx: (b, f) => `Pelan rasmi tidak menunjukkan bilik yang mana. Ia mungkin salah satu bilik bertanda jingga di Blok ${b}, ${f}. Semak papan nama di pintu.`, outside: b => `Pada pelan, pintunya menghadap ke luar, di sebelah utara Blok ${b}. Laluan luar ini belum disahkan.`, many: "Ada lebih daripada satu bilik. Semak papan nama di pintu.", signCode: (l, f) => `Nombor pintu: ${l} (${f}).`,
       enter: b => `Masuk Blok ${b}. `, up: (v, f) => `Naik ${v} ke ${f}`, down: (v, f) => `Turun ${v} ke ${f}`, vstairs: "tangga", vlift: "lif",
       levelHint: "Kedudukan tangga dalam pelan ini belum disahkan.",
       exit: (b, w) => `Keluar dari Blok ${b} ${w || ""}`.trim(), exitHint: "Kedudukan pintu keluar dalam pelan ini belum disahkan.",
@@ -55,7 +55,7 @@
       doorCheck: "Check that this door is open; the plan only marks it as an exit.",
       yardWalk: "Walk through the courtyard between the blocks.", yardUnverified: "This path between Block D and Block C is not drawn on the plan. Follow the signs.",
       ileave: { room: "Leave the room", stairs: "From the stairs", lift: "From the lift" }, istraight: m => `walk ${m} m`, ileft: m => `turn left, walk ${m} m`, iright: m => `turn right, walk ${m} m`, sleft: "on your left", sright: "on your right", stairsAt: { level: "The stairs are", lift: "The lift is", exit: "The exit is", toRoom: "The door is" },
-      approx: (b, f) => `This room is in the directory but not labelled on the ${f} plan. Look for its sign in Block ${b}, ${f}.`, many: "There is more than one room. Check the name on the door.", signCode: (l, f) => `Door number: ${l} (${f}).`,
+      approx: (b, f) => `The official plan does not show which room it is. It may be one of the rooms marked orange in Block ${b}, ${f}. Check the signs on the doors.`, outside: b => `On the plan, its door faces outside, on the north side of Block ${b}. This outdoor path is not confirmed yet.`, many: "There is more than one room. Check the name on the door.", signCode: (l, f) => `Door number: ${l} (${f}).`,
       enter: b => `Enter Block ${b}. `, up: (v, f) => `Take the ${v} up to ${f}`, down: (v, f) => `Take the ${v} down to ${f}`, vstairs: "stairs", vlift: "lift",
       levelHint: "The stair position on this plan is not confirmed.",
       exit: (b, w) => `Leave Block ${b} ${w || ""}`.trim(), exitHint: "The exit position on this plan is not confirmed.",
@@ -298,7 +298,7 @@
       case "toRoom": {
         const p = s.place, head = (s.entering ? t("enter", s.enterBlock) : "") + t("findName", text(p)), f = floorName(p.floor);
         if (p.approx) return [head, t("approx", p.block, f)];
-        return [head, [s.unverified ? "" : walkText(s), p.room ? t("signCode", p.label, f) : s.unverified ? t("noRoom") : "", p.many ? t("many") : ""].filter(Boolean).join(" ")];
+        return [head, [s.unverified ? "" : walkText(s), p.room ? t("signCode", p.label, f) : s.unverified ? t("noRoom") : "", p.many ? t("many") : "", p.outside ? t("outside", p.block) : ""].filter(Boolean).join(" ")];
       }
       default: return [t("arrive", nameOf(s.place)), ""];
     }

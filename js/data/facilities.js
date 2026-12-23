@@ -4,6 +4,7 @@
 //   aras        aras sebenar 1-4. Nombor pintu menggunakan G, 1, 2, 3: "E / 2 – 21" berada di ARAS 3.
 //   pilihan     key: kunci bilik dalam plans.js jika berbeza daripada id
 //               approx: ada dalam direktori tetapi tidak dilabel pada pelan; hanya aras yang diketahui
+//               outside: pintunya pada pelan menghadap ke luar bangunan
 //               many: beberapa bilik berkongsi nama; semak papan nama di pintu
 // Nama BI tanpa padanan di laman FTKE ialah terjemahan kami.
 (function () {
@@ -62,7 +63,7 @@
     ["BK16", "BK16", "F", 3, null, "class", "Bilik Kuliah 16", "Lecture Room 16"],
     ["BT6", "BT6", "E", 3, null, "class", "Bilik Tutorial 6", "Tutorial Room 6"],
     ["BT7", "BT7", "E", 4, null, "class", "Bilik Tutorial 7", "Tutorial Room 7"],
-    ["BTM", null, "C", 4, null, "class", "Bilik Tutorial Math", "Maths Tutorial Room", { approx: "T2" }],
+    ["BTM", null, "C", 4, null, "class", "Bilik Tutorial Math", "Maths Tutorial Room", { approx: true }],
     ["BSS", null, "A", 2, null, "class", "Bilik Seminar Staf", "Staff Seminar Room"],
     ["BSP", null, "A", 3, null, "class", "Bilik Seminar Pelajar", "Student Seminar Room"],
     ["BB1", null, "B", 2, null, "class", "Bilik Bincang 1", "Discussion Room 1"],
@@ -73,7 +74,7 @@
     ["SPL", null, "E", 1, null, "surau", "Surau Pelajar Lelaki", "Male Students' Prayer Room"],
     ["SPW", null, "E", 2, null, "surau", "Surau Pelajar Wanita", "Female Students' Prayer Room"],
     ["SSL", null, "C", 4, null, "surau", "Surau Staf Lelaki", "Male Staff Prayer Room"],
-    ["SSW", null, "A", 2, null, "surau", "Surau Staf Wanita", "Female Staff Prayer Room", { approx: "T3" }],
+    ["SSW", null, "A", 2, null, "surau", "Surau Staf Wanita", "Female Staff Prayer Room", { approx: true }],
 
     ["AKAD", null, "C", 1, null, "office", "Bahagian Pentadbiran (Unit Akademik)", "Academic Administration Unit"],
     ["ADMIN", null, "C", 2, null, "office", "Bahagian Pentadbiran", "Administration Office"],
@@ -93,7 +94,7 @@
     ["PAP", null, "D", 2, null, "amenity", "Pusat Aktiviti Pelajar", "Student Activity Centre"],
     ["XINYI", null, "D", 2, null, "amenity", "Ruang Serbaguna Xinyi-UTeM", "Xinyi-UTeM Multipurpose Space"],
     ["CLEAR", null, "E", 1, null, "amenity", "Clear Room", "Clear Room"],
-    ["KOMP", null, "E", 1, null, "amenity", "Bilik Kompresor", "Compressor Room", { approx: "N" }],
+    ["KOMP", null, "E", 1, null, "amenity", "Bilik Kompresor", "Compressor Room", { outside: true }],
     ["LIF-C", null, "C", 1, null, "amenity", "Lif Blok C", "Block C Lift", { key: "L1" }],
     ["LIF-D", null, "D", 1, null, "amenity", "Lif Blok D", "Block D Lift", { key: "L1" }],
     ["OKU", null, "D", 1, null, "amenity", "Tandas OKU Blok D", "Block D Accessible Toilet"],
@@ -106,8 +107,8 @@
   const DOOR = ["", "G", "1", "2", "3"];
   window.PLAN_OF = { A: "ABC", B: "ABC", C: "ABC", D: "DE", E: "DE", F: "F" };
   window.FACILITIES = rows.map(([id, code, block, floor, room, cat, bm, en, o = {}]) => ({
-    id, code, block, floor: String(floor), door: DOOR[floor], room, cat, bm, en, approx: !!o.approx, many: !!o.many,
-    roomKey: o.approx || o.key || id,
+    id, code, block, floor: String(floor), door: DOOR[floor], room, cat, bm, en, approx: !!o.approx, outside: !!o.outside, many: !!o.many,
+    roomKey: o.key || id,
     planId: `${PLAN_OF[block]}-${floor}`,
     label: room ? `${block} / ${DOOR[floor]} – ${room}` : "",
   }));

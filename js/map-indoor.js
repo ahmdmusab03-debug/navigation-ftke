@@ -83,22 +83,26 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   }
   function close() {
     if (!bubble) return;
-    bubble.d.remove(); (bubble.g || []).forEach(g => g.classList.remove("picked"));
+    bubble.d.remove(); (bubble.g || []).forEach(g => g.classList.remove("picked")); maybe();
     bubble = null;
+  }
+  // Tempat yang tidak dilabel pada pelan: tandakan bilik-bilik tanpa nama di blok itu, bukan satu titik yang diteka.
+  function maybe(b, on) {
+    if (svg) svg.querySelectorAll(on ? `.room.blank[data-b="${b}"]` : ".room.maybe:not(.held)").forEach(g => g.classList.toggle("maybe", !!on));
   }
   // here: bilik yang ditekan, jika satu tempat ada beberapa bilik yang berasingan.
   function ask(p, here) {
     close();
     const spot = here || spots[p.roomKey];
     if (!spot) return;
-    const note = p.approx ? t("approx", p.block, t("floor", p.floor)) : "";
+    const note = p.approx ? t("approx", p.block, t("floor", p.floor)) : p.outside ? t("outside", p.block) : "";
     const d = askPlace(p, (p.code ? p.code + " · " : "") + nameOf(p), note, t, (w, q) => { close(); onPick(w, q); });
     const x = document.createElement("button");
     x.type = "button"; x.className = "shut"; x.textContent = "×"; x.setAttribute("aria-label", t("close")); x.onclick = close;
     d.classList.add("ask"); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", nameOf(p));
     d.append(x); el.append(d);
     bubble = { d, ...spot };
-    if (p.approx) bubble.g = null; else if (spot.g) spot.g.forEach(g => g.classList.add("picked"));
+    if (p.approx) maybe(p.block, true); else if (spot.g) spot.g.forEach(g => g.classList.add("picked"));
     const u = box.w / el.clientWidth;
     if (spot.x < box.x || spot.x > box.x + box.w || spot.y < box.y + topSpace() * u || spot.y > box.y + box.h) refit();
     follow();
@@ -356,7 +360,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
         const here = r.k ? FACILITIES.filter(p => p.planId === floorId && p.roomKey === r.k) : [];
         const attrs = here.length
           ? { class: `room ${here[0].cat}` + (goal && here.includes(goal) ? " goal" : ""), tabindex: 0, role: "button", "aria-label": here.map(p => (p.label ? p.label + " " : "") + nameOf(p)).join(", ") }
-          : { class: "room blank" };
+          : { class: "room blank" + (r.n ? "" : goal && goal.approx && goal.planId === floorId && goal.block === r.b ? " maybe held" : ""), ...(r.n ? {} : { "data-b": r.b }) };
         const g = s("g", { ...attrs, style: `--b:${BLOCK_COLORS[r.b]}` }, svg);
         if (here.length) s("title", {}, g, here.map(nameOf).join(" / "));
         s("path", { d: path(r.p) }, g);
@@ -387,6 +391,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
       // Ruang terbuka yang juga tempat: lobi dan pentadbiran
       f.rooms.filter(r => !r.p).forEach(r => {
         const here = FACILITIES.filter(p => p.planId === floorId && p.roomKey === r.k);
+        if (here[0].approx) return;
         const g = s("g", { class: "area" + (goal && here.includes(goal) ? " goal" : ""), tabindex: 0, role: "button", "aria-label": nameOf(here[0]) }, svg);
         s("rect", { x: r.at[0] - 75, y: r.at[1] - 20, width: 150, height: 40, rx: 20 }, g);
         if (!dim(r.b)) labels.push({ g: s("g", { class: "lbl" }, g), x: r.at[0], y: r.at[1], w: 145, h: 40, code: null, name: nameOf(here[0]) });
@@ -443,10 +448,10 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
         const way = s("path", { class: "way", d }, svg);
         s("path", { class: "way flow", d }, svg);
         const end = pts[pts.length - 1];
-        if (step.kind === "toRoom") s("path", { class: "pinmark", d: "M0 0C-22 -26 -24 -34 -24 -42a24 24 0 0 1 48 0c0 8-2 16-24 42zM0 -51a9 9 0 1 0 .1 0z", transform: `translate(${end.x} ${end.y})` }, svg);
+        if (step.kind === "toRoom" && !step.place.approx) s("path", { class: "pinmark", d: "M0 0C-22 -26 -24 -34 -24 -42a24 24 0 0 1 48 0c0 8-2 16-24 42zM0 -51a9 9 0 1 0 .1 0z", transform: `translate(${end.x} ${end.y})` }, svg);
         const me = s("circle", { class: "me", cx: pts[0].x, cy: pts[0].y, r: 13 }, svg), total = way.getTotalLength();
         const room = f.rooms.find(r => r.p && goal && r.k === goal.roomKey && goal.planId === floorId);
-        focus = grow(bounds([...pts.map(p => [p.x, p.y]), ...(room ? room.p : [])]), 90); min = 620;
+        focus = grow(bounds([...pts.map(p => [p.x, p.y]), ...(room ? room.p : []), ...(step.kind === "toRoom" && step.place.approx ? f.outlines[step.place.block] : [])]), room || !step.place ? 90 : step.place.approx ? 25 : 90); min = 620;
         if (total) {
           let t0 = 0;
           const tick = now => {
