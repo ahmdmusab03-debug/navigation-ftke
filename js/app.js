@@ -13,7 +13,7 @@
       official: "Dilukis daripada pelan rasmi FTKE, Mei 2024",
       steps: n => `${n} langkah`, outdoor: (m, min) => `${m} m di luar, lebih kurang ${min} minit berjalan`,
       unverified: "Sebahagian laluan ini belum disahkan. Ikut papan tanda di lokasi.",
-      count: (i, n) => `Langkah ${i} daripada ${n}`, prev: "Sebelum", back: "Kembali", cancel: "Batal", cancelHint: "Batalkan laluan dan kembali ke senarai", next: "Seterusnya", done: "Tamat", motion: "Animasi", openingSub: "Makmal, bilik kuliah, surau dan pejabat. Dari mana-mana di kampus.", skip: "Langkau", play: "Main", pause: "Jeda", playHint: "Main semua langkah secara automatik",
+      count: (i, n) => `Langkah ${i} daripada ${n}`, prev: "Sebelum", back: "Kembali", cancel: "Batal", cancelHint: "Batalkan laluan dan kembali ke senarai", next: "Seterusnya", done: "Tamat", openingSub: "Makmal, bilik kuliah, surau dan pejabat. Dari mana-mana di kampus.", skip: "Langkau", play: "Main", pause: "Jeda", playHint: "Main semua langkah secara automatik",
       compass: ["utara", "timur laut", "timur", "tenggara", "selatan", "barat daya", "barat", "barat laut"],
       wStart: (c, m) => `Mula ke arah ${c}, ${m} m`, wleft: m => `Belok kiri, jalan ${m} m`, wright: m => `Belok kanan, jalan ${m} m`,
       near: n => `Berhampiran ${n}.`,
@@ -45,7 +45,7 @@
       official: "Drawn from the official FTKE plan, May 2024",
       steps: n => `${n} steps`, outdoor: (m, min) => `${m} m outdoors, about ${min} min on foot`,
       unverified: "Part of this route is not confirmed yet. Follow the signs on site.",
-      count: (i, n) => `Step ${i} of ${n}`, prev: "Previous", back: "Back", cancel: "Cancel", cancelHint: "Cancel the route and return to the list", next: "Next", done: "Finish", motion: "Animation", openingSub: "Labs, lecture rooms, prayer rooms and offices. From anywhere on campus.", skip: "Skip", play: "Play", pause: "Pause", playHint: "Play all steps automatically",
+      count: (i, n) => `Step ${i} of ${n}`, prev: "Previous", back: "Back", cancel: "Cancel", cancelHint: "Cancel the route and return to the list", next: "Next", done: "Finish", openingSub: "Labs, lecture rooms, prayer rooms and offices. From anywhere on campus.", skip: "Skip", play: "Play", pause: "Pause", playHint: "Play all steps automatically",
       compass: ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"],
       wStart: (c, m) => `Head ${c} for ${m} m`, wleft: m => `Turn left, walk ${m} m`, wright: m => `Turn right, walk ${m} m`,
       near: n => `Near ${n}.`,
@@ -170,7 +170,6 @@
   // Blok ditekan pada peta: zum masuk dahulu, kemudian tunjuk setiap aras.
   let landing = false;
   function dive(b) {
-    if (motionOff()) return look(b);
     stop();
     outdoor.dive(b, () => { landing = true; look(b); landing = false; });
   }
@@ -414,8 +413,6 @@
       c.hidden = !state[w]; c.setAttribute("aria-label", `${t("clear")}: ${t(w)}`);
     }
     foldLabel();
-    $("motion").replaceChildren(glyph("motion")); $("motion").title = t("motion"); $("motion").setAttribute("aria-label", t("motion"));
-    $("motion").setAttribute("aria-pressed", String(!motionOff()));
     $("swap").setAttribute("aria-label", t("swap")); $("swap").title = t("swap");
 
     const r = state.route && !state.route.same ? state.route : null;
@@ -466,7 +463,7 @@
   // Pembukaan skrin penuh. Klik, Esc atau Langkau menamatkannya.
   let endOpening = null;
   function intro() {
-    if (motionOff() || endOpening) return;
+    if (endOpening) return;
     const app = $("app"), panel = document.querySelector(".panel");
     state.view = "out"; renderStage();
     app.classList.add("opening"); $("map").classList.add("intro"); $("opening").hidden = false; panel.inert = true;
@@ -480,13 +477,6 @@
   }
   document.querySelector(".stage").addEventListener("click", e => { if (endOpening) { e.stopPropagation(); endOpening(); } }, true);
   addEventListener("keydown", e => { if (e.key !== "Escape") return; if (endOpening) endOpening(); else if (state.to) exit(); });
-  $("motion").onclick = () => {
-    const v = motionOff() ? "on" : "off";
-    document.documentElement.dataset.motion = v;
-    try { localStorage.motion = v; } catch (e) { /* storan disekat */ }
-    render();
-    if (v === "on" && !state.route) intro();
-  };
   function fromHash() {
     if (endOpening) endOpening();
     const q = new URLSearchParams(location.hash.slice(1)), get = k => PLACES.find(p => p.id === q.get(k)) || null;
@@ -497,8 +487,8 @@
   addEventListener("resize", () => { barSpace(); if (state.view === "out") outdoor.refresh(); else if (state.view.includes("-")) indoor.resize(); else blocks.resize(); });
   fromHash();
   outdoor.home();
-  let seen = false; // sekali bagi setiap sesi; butang Animasi memainkannya semula
-  try { seen = !!sessionStorage.opened; if (!motionOff()) sessionStorage.opened = 1; } catch (e) { /* storan disekat */ }
+  let seen = false; // sekali bagi setiap sesi
+  try { seen = !!sessionStorage.opened; sessionStorage.opened = 1; } catch (e) { /* storan disekat */ }
   if (state.route) renderStage();
   else if (!state.to && !state.from && !seen) intro();
 })();

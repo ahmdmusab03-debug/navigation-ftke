@@ -217,7 +217,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         const me = s("circle", { class: "me", cx: pts[0].x, cy: pts[0].y, r: 13 }, svg), total = way.getTotalLength();
         const room = f.rooms.find(r => r.p && goal && r.k === goal.roomKey && goal.planId === floorId);
         focus = grow(bounds([...pts.map(p => [p.x, p.y]), ...(room ? room.p : [])]), 90); min = 620;
-        if (!motionOff() && total) {
+        if (total) {
           let t0 = 0;
           const tick = now => {
             t0 = t0 || now + 400;

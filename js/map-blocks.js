@@ -130,7 +130,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
     // view: "ftke" atau huruf blok
     show(view, goal) {
       el.replaceChildren();
-      const animate = !motionOff() && view !== last;
+      const animate = view !== last;
       last = view; lastGoal = goal;
       if (view === "ftke") overview(goal, animate); else stack(view, goal, animate);
       el.classList.toggle("fresh", animate);

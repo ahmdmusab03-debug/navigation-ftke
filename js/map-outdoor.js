@@ -1,12 +1,5 @@
 // Peta kampus. Dilukis daripada data OSM yang disimpan, jadi berfungsi tanpa internet.
 // Jubin OSM ialah lapisan pilihan dan hanya ditawarkan melalui http(s).
-// Animasi ikut tetapan sistem, kecuali pengguna memilih sendiri dengan butang Animasi.
-window.motionOff = () => document.documentElement.dataset.motion === "off";
-(function () {
-  let saved = null;
-  try { saved = localStorage.motion; } catch (e) { /* storan disekat */ }
-  document.documentElement.dataset.motion = saved || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on");
-})();
 // Ruang di atas peta yang ditutup oleh bar dan nota terapung, dalam piksel.
 window.topSpace = () => {
   const top = document.querySelector(".canvas").getBoundingClientRect().top;
@@ -14,7 +7,7 @@ window.topSpace = () => {
 };
 window.STEP_MS = 2400; // tempoh penanda berjalan bagi satu langkah
 window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
-  const map = L.map(el, { zoomControl: false, minZoom: 14, maxZoom: 20, zoomSnap: 0.25, fadeAnimation: !motionOff() });
+  const map = L.map(el, { zoomControl: false, minZoom: 14, maxZoom: 20, zoomSnap: 0.25 });
   map.setView([2.311, 102.32], 16); // elemen bangunan hanya wujud selepas peta ada kedudukan
   L.control.zoom({ position: "bottomright" }).addTo(map);
   map.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
@@ -101,7 +94,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   function walk(pts) {
     cancelAnimationFrame(frame);
     const me = L.marker(pts[0], { icon: L.divIcon({ className: "", html: '<span class="walker"></span>', iconSize: [26, 26], iconAnchor: [13, 13] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(step);
-    if (motionOff() || pts.length < 2) return;
+    if (pts.length < 2) return;
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + map.distance(pts[i - 1], pts[i]));
     const total = cum[cum.length - 1];
@@ -197,9 +190,9 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
       if (pts.length > 1) {
         L.polyline(pts, { color: "#1552e0", weight: 8 }).addTo(step);
         L.polyline(pts, { color: "#fff", weight: 3, className: "flow" }).addTo(step);
-        map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [50, topSpace() + 24], paddingBottomRight: [60, 40], maxZoom: 18.5, animate: !motionOff() });
+        map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [50, topSpace() + 24], paddingBottomRight: [60, 40], maxZoom: 18.5, animate: true });
         walk(pts);
-      } else { cancelAnimationFrame(frame); map.setView(pts[0], 18.5, { animate: !motionOff() }); }
+      } else { cancelAnimationFrame(frame); map.setView(pts[0], 18.5, { animate: true }); }
     },
   };
 };

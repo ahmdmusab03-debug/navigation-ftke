@@ -27,9 +27,6 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 h1 { flex: 1; margin: 0; line-height: 0; }
 h1 img { height: 50px; width: auto; }
-.motion { flex: none; display: grid; place-items: center; width: 34px; height: 32px; padding: 0; border: 1.5px solid var(--ink); border-radius: 8px; background: none; }
-.motion .glyph { width: 18px; height: 18px; }
-.motion[aria-pressed="true"] { background: var(--ink); color: var(--sign); }
 .lang { display: flex; height: 32px; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; flex: none; }
 .lang button { border: 0; background: none; padding: 5px 10px; font-weight: 600; font-size: 13px; }
 .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -361,4 +358,3 @@ h1 img { height: 50px; width: auto; }
 @keyframes panelIn { from { transform: translateX(-40px); opacity: 0; } }
 
 @media (max-width: 860px) { .opening-title { right: 0; max-width: none; padding: 20px 20px 24px; } @keyframes panelIn { from { transform: translateY(-30px); opacity: 0; } } }
-[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { animation: none !important; transition: none !important; }
