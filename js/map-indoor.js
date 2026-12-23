@@ -75,20 +75,21 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   // Ditambat pada bilik, jadi ia ikut apabila pelan dizum atau diseret.
   function follow() {
     if (!bubble) return;
-    const { d, x, y } = bubble, W = el.clientWidth, px = (x - box.x) / box.w * W, py = (y - box.y) / box.h * el.clientHeight;
+    const { d, x, y, foot = y } = bubble, W = el.clientWidth, px = (x - box.x) / box.w * W, py = (y - box.y) / box.h * el.clientHeight;
     const w = d.offsetWidth, h = d.offsetHeight, below = py - h - 16 < topSpace(), left = Math.max(8, Math.min(W - w - 8, px - w / 2));
     d.classList.toggle("below", below);
-    d.style.left = left + "px"; d.style.top = (below ? py + 16 : py - h - 16) + "px";
+    d.style.left = left + "px"; d.style.top = (below ? (foot - box.y) / box.h * el.clientHeight + 16 : py - h - 16) + "px";
     d.style.setProperty("--tip", Math.max(16, Math.min(w - 16, px - left)) + "px");
   }
   function close() {
     if (!bubble) return;
-    bubble.d.remove(); bubble.g && bubble.g.classList.remove("picked");
+    bubble.d.remove(); (bubble.g || []).forEach(g => g.classList.remove("picked"));
     bubble = null;
   }
-  function ask(p) {
+  // here: bilik yang ditekan, jika satu tempat ada beberapa bilik yang berasingan.
+  function ask(p, here) {
     close();
-    const spot = spots[p.roomKey];
+    const spot = here || spots[p.roomKey];
     if (!spot) return;
     const note = p.approx ? t("approx", p.block, t("floor", p.floor)) : "";
     const d = askPlace(p, (p.code ? p.code + " · " : "") + nameOf(p), note, t, (w, q) => { close(); onPick(w, q); });
@@ -97,7 +98,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     d.classList.add("ask"); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", nameOf(p));
     d.append(x); el.append(d);
     bubble = { d, ...spot };
-    if (p.approx) bubble.g = null; else if (spot.g) spot.g.classList.add("picked");
+    if (p.approx) bubble.g = null; else if (spot.g) spot.g.forEach(g => g.classList.add("picked"));
     const u = box.w / el.clientWidth;
     if (spot.x < box.x || spot.x > box.x + box.w || spot.y < box.y + topSpace() * u || spot.y > box.y + box.h) refit();
     follow();
@@ -335,10 +336,17 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
         if ((minor || icon) && r.at) return labels.push({ g: s("g", { class: "lbl minor" }, parent), x: r.at[0], y: r.at[1], w: 64, h: 40, code, name, minor, icon });
         labels.push({ g: s("g", { class: minor ? "lbl minor" : "lbl" }, parent), x, y, w: (b[2] - b[0]) * k, h: (b[3] - b[1]) * k, code, name, minor, icon });
       };
-      const pickable = (g, here, b) => {
+      const pickable = (g, here, b, twin, room) => {
         if (dim(b)) { g.removeAttribute("tabindex"); g.removeAttribute("role"); g.setAttribute("aria-hidden", "true"); return; }
-        const pick = () => ask(here[0]);
-        spots[here[0].roomKey].g = g;
+        const e = room && !twin && f.rooms.filter(o => o.k === room.k).length > 1 ? bounds(room.p) : null;
+        const pick = () => ask(here[0], e && !/^WC/.test(room.k) ? { x: (e[0] + e[2]) / 2, y: (e[1] + e[3]) / 2, g: [g] } : null);
+        const spot = spots[here[0].roomKey];
+        spot.g = [...(spot.g || []), g];
+        if (twin) { // dua bilik, satu tempat: kotak di tengah kedua-duanya, dan kedua-duanya menyala bersama
+          spot.x = (twin[0] + twin[2]) / 2; spot.y = twin[1]; spot.foot = twin[3];
+          g.removeAttribute("tabindex");
+          spot.g.forEach(e => ["pointerenter", "pointerleave"].forEach((n, i) => e.addEventListener(n, () => spot.g.forEach(o => o.classList.toggle("near", !i)))));
+        }
         g.addEventListener("click", pick);
         g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
       };
@@ -356,12 +364,17 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
         if (here.length) {
           const wc = /^(WC|OKU)/.test(r.k); // tandas: logo sahaja. Pelan rasmi tidak menyatakan yang mana lelaki atau wanita.
           label(g, r, wc ? null : here[0].code, wc ? null : nameOf(here[0]), false, wc ? kindOf(here[0]) : null);
+          let twin = null;
           if (wc && !dim(r.b)) { // dua bilik tandas bersebelahan
             const mine = labels[labels.length - 1], other = labels.find(l => l !== mine && l.icon === mine.icon && l.key === r.k);
             Object.assign(mine, { key: r.k, p: r.p });
-            if (other) { const box = bounds([...r.p, ...other.p]); const sides = [mine, other].map(l => Math.min(l.w, l.h)); mine.twin = { box, sides, draws: true }; other.twin = { box, sides }; }
+            if (other) {
+              twin = bounds([...r.p, ...other.p]);
+              const sides = [mine, other].map(l => Math.min(l.w, l.h));
+              mine.twin = { box: twin, sides, draws: true }; other.twin = { box: twin, sides };
+            }
           }
-          pickable(g, here, r.b);
+          pickable(g, here, r.b, twin, r);
         } else if (r.n) label(g, r, null, small(r.n), true);
       });
       (f.walls || []).forEach(w => s("path", { class: "wall", d: `M${w[0].join(" ")}L${w[1].join(" ")}` }, svg));

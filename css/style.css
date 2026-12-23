@@ -188,7 +188,7 @@ h1 img { height: 50px; width: auto; }
 #plan .room path, #plan .room circle { fill: color-mix(in srgb, var(--b) 48%, #fff); stroke: var(--ink); stroke-width: 3; }
 #plan .room.blank path { fill: #eceff1; stroke: #98a2ad; stroke-width: 2; }
 #plan .room:not(.blank) { cursor: pointer; }
-#plan .room:not(.blank):hover path { fill: var(--b); }
+#plan .room:not(.blank):hover path, #plan .room.near path { fill: var(--b); }
 #plan .room:focus-visible, #plan .area:focus-visible { outline: none; }
 #plan .room:focus-visible path, #plan .area:focus-visible rect { stroke: var(--route); stroke-width: 8; }
 #plan .room.goal path, #plan .room.goal circle, #plan .area.goal rect { fill: var(--sign); stroke: var(--ink); stroke-width: 5; }
