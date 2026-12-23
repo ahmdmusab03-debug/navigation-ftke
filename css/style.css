@@ -157,7 +157,16 @@ h1 img { height: 50px; width: auto; }
 #map.far .lm:not(.first) { display: none; }
 .pop b { display: block; margin-bottom: 8px; }
 .pop button { border: 1px solid var(--ink); background: #fff; border-radius: 4px; padding: 6px 10px; margin-right: 6px; }
-.pop button:last-child { background: var(--ink); color: #fff; }
+.pop button[data-w="to"] { background: var(--ink); color: #fff; }
+.pop p { margin: 0 0 9px; max-width: 250px; font-size: 13px; color: var(--muted); }
+.ask { position: absolute; z-index: 8; width: max-content; max-width: min(300px, calc(100% - 16px)); padding: 13px 14px 14px; border-radius: 12px; background: #fff; box-shadow: 0 6px 22px rgb(22 36 92 / .28); animation: askin .18s ease-out; }
+.ask b { padding-right: 26px; font-size: 15px; line-height: 1.3; }
+.ask button { min-height: 40px; }
+.ask::after { content: ""; position: absolute; left: var(--tip); bottom: -7px; width: 15px; height: 15px; translate: -50% 0; rotate: 45deg; background: #fff; }
+.ask.below::after { bottom: auto; top: -7px; }
+.ask .shut { position: absolute; top: 3px; right: 3px; width: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; background: none; font-size: 20px; color: var(--muted); }
+#plan .picked path, #plan .picked circle, #plan .picked rect { stroke: var(--route); stroke-width: 8; }
+@keyframes askin { from { opacity: 0; transform: translateY(6px); } }
 .pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; background: var(--route); color: #fff; font: 700 13px/1 var(--display); box-shadow: 0 1px 5px rgb(0 0 0 / .4); }
 .pin.end { background: var(--ink); color: var(--sign); }
 .flow { stroke-dasharray: 2 14; animation: flow .7s linear infinite; }

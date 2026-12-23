@@ -7,9 +7,25 @@ window.svgEl = function (tag, attrs, parent, text) {
   if (parent) parent.append(e);
   return e;
 };
+// Isi kotak "Dari sini / Ke sini", sama untuk bangunan kampus dan bilik.
+window.askPlace = function (p, name, note, t, choose) {
+  const d = document.createElement("div"), title = document.createElement("b");
+  d.className = "pop"; title.textContent = name; d.append(title);
+  if (note) { const n = document.createElement("p"); n.textContent = note; d.append(n); }
+  ["from", "to"].forEach(w => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = t(w + "Here"); btn.dataset.w = w;
+    btn.onclick = () => choose(w, p);
+    d.append(btn);
+  });
+  return d;
+};
 window.IndoorMap = function (el, { onPick, nameOf, t }) {
   const s = svgEl, path = p => "M" + p.map(q => q.join(" ")).join("L") + "Z";
-  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null;
+  // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
+  const EN = { OKU: "\u267f\ufe0e", FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
+  const small = n => nameOf({ bm: n, en: EN[n] || n });
+  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {};
 
   const zoom = document.createElement("div");
   zoom.className = "zoom";
@@ -22,7 +38,43 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
   function apply() {
     svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
     relabel();
+    follow();
   }
+
+  // ---------- Kotak Dari sini / Ke sini ----------
+  // Ditambat pada bilik, jadi ia ikut apabila pelan dizum atau diseret.
+  function follow() {
+    if (!bubble) return;
+    const { d, x, y } = bubble, W = el.clientWidth, px = (x - box.x) / box.w * W, py = (y - box.y) / box.h * el.clientHeight;
+    const w = d.offsetWidth, h = d.offsetHeight, below = py - h - 16 < topSpace(), left = Math.max(8, Math.min(W - w - 8, px - w / 2));
+    d.classList.toggle("below", below);
+    d.style.left = left + "px"; d.style.top = (below ? py + 16 : py - h - 16) + "px";
+    d.style.setProperty("--tip", Math.max(16, Math.min(w - 16, px - left)) + "px");
+  }
+  function close() {
+    if (!bubble) return;
+    bubble.d.remove(); bubble.g && bubble.g.classList.remove("picked");
+    bubble = null;
+  }
+  function ask(p) {
+    close();
+    const spot = spots[p.roomKey];
+    if (!spot) return;
+    const note = p.approx ? t("approx", p.block, t("floor", p.floor)) : "";
+    const d = askPlace(p, (p.code ? p.code + " · " : "") + nameOf(p), note, t, (w, q) => { close(); onPick(w, q); });
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "shut"; x.textContent = "×"; x.setAttribute("aria-label", t("close")); x.onclick = close;
+    d.classList.add("ask"); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", nameOf(p));
+    d.append(x); el.append(d);
+    bubble = { d, ...spot };
+    if (p.approx) bubble.g = null; else if (spot.g) spot.g.classList.add("picked");
+    const u = box.w / el.clientWidth;
+    if (spot.x < box.x || spot.x > box.x + box.w || spot.y < box.y + topSpace() * u || spot.y > box.y + box.h) refit();
+    follow();
+    d.querySelector('[data-w="to"]').focus({ preventScroll: true });
+  }
+  el.addEventListener("click", e => { if (!e.target.closest(".ask, .room:not(.blank), .area, .zoom")) close(); });
+  el.addEventListener("keydown", e => { if (e.key === "Escape" && bubble) { e.stopPropagation(); close(); } });
   function fit([x0, y0, x1, y1], min) {
     const W = el.clientWidth || 800, full = el.clientHeight || 500, top = Math.min(topSpace(), full / 2), H = full - top;
     let w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * 0.5);
@@ -40,7 +92,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
   const fingers = new Map();
   let moved = 0;
   el.addEventListener("wheel", e => { if (!box) return; e.preventDefault(); scale(e.deltaY > 0 ? 1.18 : 1 / 1.18, ...at(e)); }, { passive: false });
-  el.addEventListener("pointerdown", e => { if (zoom.contains(e.target)) return; if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); });
+  el.addEventListener("pointerdown", e => { if (e.target.closest(".zoom, .ask")) return; if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); });
   addEventListener("pointermove", e => {
     const p = fingers.get(e.pointerId);
     if (!p || !box) return;
@@ -51,12 +103,12 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       if (d0 > 10 && d1 > 10) scale(d0 / d1, ...at({ clientX: (e.clientX + o[0]) / 2, clientY: (e.clientY + o[1]) / 2 }));
     } else {
       moved += Math.hypot(e.clientX - p[0], e.clientY - p[1]);
-      if (moved > 5) { box.x -= (e.clientX - p[0]) * u; box.y -= (e.clientY - p[1]) * u; svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); }
+      if (moved > 5) { box.x -= (e.clientX - p[0]) * u; box.y -= (e.clientY - p[1]) * u; svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); follow(); }
     }
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
   });
   ["pointerup", "pointercancel"].forEach(n => addEventListener(n, e => fingers.delete(e.pointerId)));
-  el.addEventListener("click", e => { if (moved > 5 && !zoom.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener("click", e => { if (moved > 5 && !e.target.closest(".zoom, .ask")) { e.stopPropagation(); e.preventDefault(); } }, true);
 
   // ---------- Label ----------
   // Saiz huruf kekal pada skrin; label yang tidak muat dipendekkan, diputar atau disembunyikan.
@@ -110,11 +162,13 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
 
   return {
     resize() { if (refit) refit(); },
+    ask,
     // floorId: "DE-3"; block: blok yang difokus; step: langkah semasa atau null; goal: destinasi atau null
     show(floorId, block, step, goal) {
       const f = FLOORS[floorId];
       cancelAnimationFrame(frame);
       const oldBox = box;
+      close(); spots = {};
       el.replaceChildren(zoom);
       zoom.querySelectorAll("button").forEach(b => { b.setAttribute("aria-label", t(b.dataset.k)); b.title = t(b.dataset.k); });
       // Aras baharu masuk dari atas atau bawah, ikut arah pergerakan.
@@ -132,6 +186,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       });
 
       const nodes = Object.fromEntries(f.nodes.map(n => [n.id, n]));
+      f.nodes.forEach(n => { spots[n.id] = { x: n.x, y: n.y, g: null }; });
       const label = (parent, r, code, name, minor) => {
         const b = bounds(r.p), c = nodes[r.k], simple = r.p.length === 4 && r.p[0][1] === r.p[1][1];
         const x = c && r.d.length && c.x >= b[0] && c.x <= b[2] && c.y >= b[1] && c.y <= b[3] ? c.x : (b[0] + b[2]) / 2, y = c && x === c.x && simple === false ? c.y : (b[1] + b[3]) / 2;
@@ -140,7 +195,8 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         labels.push({ g: s("g", { class: minor ? "lbl minor" : "lbl" }, parent), x, y, w: (b[2] - b[0]) * k, h: (b[3] - b[1]) * k, code, name, minor });
       };
       const pickable = (g, here) => {
-        const pick = () => onPick("to", here[0]);
+        const pick = () => ask(here[0]);
+        spots[here[0].roomKey].g = g;
         g.addEventListener("click", pick);
         g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
       };
@@ -157,9 +213,9 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         r.d.forEach(d => doors.push([r, d]));
         if (here.length) {
           const short = (r.k.match(/^(WC|OKU)/) || [])[0]; // tandas
-          label(g, r, short || here[0].code, short ? null : nameOf(here[0]));
+          label(g, r, short ? small(short) : here[0].code, short ? null : nameOf(here[0]));
           pickable(g, here);
-        } else if (r.n) label(g, r, null, r.n, true);
+        } else if (r.n) label(g, r, null, small(r.n), true);
       });
       (f.walls || []).forEach(w => s("path", { class: "wall", d: `M${w[0].join(" ")}L${w[1].join(" ")}` }, svg));
       doors.forEach(([r, d]) => gap(r, d, svg));

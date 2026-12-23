@@ -13,6 +13,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   map.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
 
   const N = CAMPUS_OSM.nodes, base = L.layerGroup().addTo(map), canvas = L.canvas({ padding: 0.5 });
+  map.on("popupopen", e => e.popup.getElement().querySelector(".leaflet-popup-close-button").setAttribute("aria-label", t("close")));
   const lines = [[], [], []];
   CAMPUS_OSM.edges.forEach(([a, b, k]) => lines[k].push([N[a], N[b]]));
   const style = [
@@ -37,17 +38,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
     if (lm) {
       shape.bindTooltip(nameOf(lm), { permanent: true, direction: "center", className: "lm" });
       labels.push([shape, lm]);
-      shape.bindPopup(() => {
-        const d = document.createElement("div"), title = document.createElement("b");
-        d.className = "pop"; title.textContent = nameOf(lm); d.append(title);
-        ["from", "to"].forEach(w => {
-          const btn = document.createElement("button");
-          btn.type = "button"; btn.textContent = t(w + "Here");
-          btn.onclick = () => { map.closePopup(); onPick(w, lm); };
-          d.append(btn);
-        });
-        return d;
-      });
+      shape.bindPopup(() => askPlace(lm, nameOf(lm), "", t, (w, p) => { map.closePopup(); onPick(w, p); }));
     }
   });
 
@@ -59,7 +50,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
 
   if (location.protocol.startsWith("http")) {
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 20, maxNativeZoom: 19 });
-    L.control.layers(null, { "OpenStreetMap": tiles }, { position: "bottomleft", collapsed: false }).addTo(map);
+    L.control.layers(null, { "OpenStreetMap": tiles }, { position: "bottomleft", collapsed: false }).addTo(map).getContainer().querySelector("a").removeAttribute("title");
     // Jubin sudah ada bangunan FTKE sendiri yang lebih kasar. Tutup dengan warna latar jubin supaya hanya Blok A-F kelihatan.
     map.createPane("mask").style.zIndex = 250; // atas jubin (200), bawah bangunan (400)
     const mask = L.layerGroup(CAMPUS_OSM.buildings.filter(b => FTKE_BUILDINGS.includes(b.id))
@@ -112,6 +103,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   }
   const home = () => map.fitBounds(L.latLngBounds(LANDMARKS.map(l => l.ring[0])), { paddingTopLeft: [10, topSpace()], paddingBottomRight: [10, 10], animate: false });
   home(); far();
+  let said = "";
   const look = () => ({ center: map.getCenter(), zoom: map.getZoom() });
 
   // Zum masuk ke satu blok, kemudian peta memudar di atas paparan aras. done() dipanggil apabila kamera sampai.
@@ -142,7 +134,17 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   }
 
   return {
-    refresh() { map.invalidateSize({ animate: false }); labels.forEach(([s, l]) => s.setTooltipContent(nameOf(l))); },
+    refresh() {
+      map.invalidateSize({ animate: false });
+      if (said === t("campus")) return;
+      said = t("campus"); // bahasa bertukar
+      map.closePopup();
+      labels.forEach(([s, l]) => s.setTooltipContent(nameOf(l)));
+      for (const [c, k] of [["in", "zoomIn"], ["out", "zoomOut"]]) {
+        const b = el.querySelector(".leaflet-control-zoom-" + c);
+        b.title = t(k); b.setAttribute("aria-label", t(k));
+      }
+    },
     home,
     dive, surface,
     getView: () => (trip ? trip.from : look()),

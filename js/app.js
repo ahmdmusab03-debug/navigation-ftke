@@ -3,7 +3,7 @@
   const T = {
     ms: {
       title: "Cari Bilik FTKE", from: "Dari", to: "Ke", fromPh: "Anda di mana sekarang?", toPh: "Nama, kod atau nombor bilik",
-      fromHere: "Dari sini", toHere: "Ke sini", swap: "Tukar Dari dan Ke", clear: "Kosongkan",
+      fromHere: "Dari sini", toHere: "Ke sini", swap: "Tukar Dari dan Ke", clear: "Kosongkan", close: "Tutup",
       avoid: "Elak tangga",
       all: "Semua", lab: "Makmal", workshop: "Bengkel", research: "Penyelidikan", class: "Kuliah & seminar", surau: "Surau", office: "Pejabat", amenity: "Kemudahan",
       source: "Senarai bilik:", none: "Tiada padanan. Cuba kod seperti ME11, nombor pintu seperti E/2-21, atau nama seperti surau.",
@@ -35,7 +35,7 @@
     },
     en: {
       title: "FTKE Room Finder", from: "From", to: "To", fromPh: "Where are you now?", toPh: "Name, code or room number",
-      fromHere: "From here", toHere: "To here", swap: "Swap From and To", clear: "Clear",
+      fromHere: "From here", toHere: "To here", swap: "Swap From and To", clear: "Clear", close: "Close",
       avoid: "Avoid stairs",
       all: "All", lab: "Labs", workshop: "Workshops", research: "Research", class: "Lecture & seminar", surau: "Prayer rooms", office: "Offices", amenity: "Facilities",
       source: "Room list:", none: "No match. Try a code like ME11, a door number like E/2-21, or a name like toilet.",
@@ -43,7 +43,7 @@
       stairs: "Stairs", lift: "Lift", entrance: "Entrance", court: "Court", place: "Campus",
       schematic: "Schematic – not confirmed. There is no plan for this floor yet, so rooms are not in their real positions.",
       official: "Drawn from the official FTKE plan, May 2024",
-      steps: n => `${n} steps`, outdoor: (m, min) => `${m} m outdoors, about ${min} min on foot`,
+      steps: n => `${n} ${n === 1 ? "step" : "steps"}`, outdoor: (m, min) => `${m} m outdoors, about ${min} min on foot`,
       unverified: "Part of this route is not confirmed yet. Follow the signs on site.",
       count: (i, n) => `Step ${i} of ${n}`, prev: "Previous", back: "Back", cancel: "Cancel", cancelHint: "Cancel the route and return to the list", next: "Next", done: "Finish", openingSub: "Labs, lecture rooms, prayer rooms and offices. From anywhere on campus.", skip: "Skip", play: "Play", pause: "Pause", playHint: "Play all steps automatically",
       compass: ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"],
@@ -167,6 +167,11 @@
   // ---------- Peta ----------
   const pick = (which, p) => set(which, p);
   const look = v => { stop(); state.view = v; renderStage(); };
+  // Bilik dipilih dari senarai: buka pelannya dan tanya Dari sini atau Ke sini.
+  function locate(p) {
+    look(`${p.block}-${p.floor}`);
+    indoor.ask(p);
+  }
   // Blok ditekan pada peta: zum masuk dahulu, kemudian tunjuk setiap aras.
   let landing = false;
   function dive(b) {
@@ -434,7 +439,7 @@
         const here = mine.filter(p => p.floor === f);
         if (here.length) box.append(h("h3", {}, h("b", { "aria-hidden": "true" }, b), floorName(f)), h("ul", {}, ...here.map(p => {
           const e = h("button", { type: "button", className: "spot" }, ...card(p));
-          e.onclick = () => set("to", p);
+          e.onclick = () => locate(p);
           return h("li", {}, e);
         })));
       }
