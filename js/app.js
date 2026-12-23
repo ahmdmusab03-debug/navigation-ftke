@@ -408,7 +408,7 @@
     $("app").classList.toggle("inside", !r && v !== "out"); // telefon: beri lebih ruang kepada pelan
     const goal = state.to && state.to.block ? state.to : null, iso = v === "ftke" || (inBlock && !vf);
     const from = vf ? blocks.spot(v) : null; // diukur sebelum paparan blok disembunyikan
-    $("map").hidden = v !== "out"; $("blocks").hidden = !iso; $("plan").hidden = !vf;
+    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from; $("plan").hidden = !vf;
     const known = vf && FLOORS[planOf(v)].source === "plan", badge = $("badge");
     badge.hidden = v === "out";
     badge.className = "badge" + (known ? " ok" : "");

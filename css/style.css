@@ -250,15 +250,15 @@ h1 img { height: 50px; width: auto; }
 /* Dari paparan FTKE: zum ke blok, blok lain pudar, kemudian aras terangkat. */
 #blocks .entering { pointer-events: none; }
 #blocks .entering .blk { filter: none; }
-#blocks.fresh .entering .blk:not(.target) { opacity: 0; transition: opacity .4s, transform .9s cubic-bezier(.2, .9, .25, 1); transition-delay: 0s !important; }
-#blocks .entering .letter { opacity: 0; transition: opacity .3s .4s; }
+#blocks.fresh .entering .blk:not(.target) { opacity: 0; transition: opacity .4s ease-in, transform .48s ease-in; transition-delay: 0s !important; }
+#blocks .entering .letter { opacity: 0; transition: opacity .3s .85s; }
 #blocks .gone { opacity: 0; transition: opacity .3s; }
 #blocks .rising .level, #blocks .rising .tag { animation: fade .4s .75s backwards; }
 /* Dari susunan aras ke pelan: aras lain hilang dahulu, aras yang ditekan memudar di bawah pelannya. */
-#blocks.landing { display: block !important; pointer-events: none; }
-#blocks.landing .blk { opacity: 0; filter: none; transition: opacity .2s !important; }
-#blocks.landing .blk.target { transition: opacity .35s .05s !important; }
-#blocks.landing .links { opacity: 0; }
+#blocks.landing { pointer-events: none; }
+#blocks.landing .blk { opacity: 0; filter: none; transition: opacity .32s ease-in, transform .38s ease-in !important; }
+#blocks.landing .blk.target { transition: opacity .12s .49s !important; }
+#blocks.landing .target .level, #blocks.landing .target .tag { opacity: 0; transition: opacity .3s; }
 /* Butang kecilkan senarai: tab di tepi sidebar; bar penuh di bawah senarai pada telefon. */
 .fold { position: absolute; left: 100%; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 24px; height: 64px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 10px 10px 0; background: #fff; box-shadow: 3px 2px 8px rgb(22 36 92 / .16); font-weight: 600; font-size: 13.5px; }
 .fold:hover { background: var(--sign); }
@@ -327,7 +327,7 @@ h1 img { height: 50px; width: auto; }
 .diving .bld { stroke-width: calc(1px * var(--k, 1)); filter: drop-shadow(0 calc(3px * var(--k, 1)) 0 #9db5a4); }
 .diving .ftke-b { stroke-width: calc(2px * var(--k, 1)); filter: drop-shadow(0 calc(5px * var(--k, 1)) 0 #16245c); }
 .diving .leaflet-overlay-pane canvas, .diving .leaflet-overlay-pane path:not(.bld) { opacity: 0; transition: opacity .3s; }
-.diving .ftke-b:not(.target) { opacity: .3; }
+.diving .ftke-b:not(.target) { opacity: 0; transition: opacity .25s; }
 .diving .leaflet-tooltip, .diving .lm, .diving .leaflet-control-container { opacity: 0 !important; transition: opacity .25s; }
 #map.leaving { display: block !important; z-index: 5; animation: dive .48s ease-in forwards; }
 @keyframes dive { to { opacity: 0; transform: scale(1.25); } }
@@ -345,7 +345,7 @@ h1 img { height: 50px; width: auto; }
 #plan svg.down { animation: fromBottom .45s cubic-bezier(.2, .8, .2, 1); }
 #plan svg.in { animation: fade .3s; }
 #plan svg.land { transform-origin: 0 0; }
-#plan svg.land .lbl { animation: fade .3s .6s backwards; }
+#plan svg.land .lbl { animation: fade .3s 1s backwards; }
 @keyframes fromTop { from { transform: translateY(-45%); opacity: 0; } }
 @keyframes fromBottom { from { transform: translateY(45%); opacity: 0; } }
 #plan .goal path { animation: glow 1.5s ease-in-out infinite alternate; }

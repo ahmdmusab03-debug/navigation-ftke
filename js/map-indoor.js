@@ -294,7 +294,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       key = now;
       if (from) { // aras yang ditekan rebah daripada pandangan 3D menjadi pelan ini
         const { A, B, O } = from, k = el.clientWidth / box.w, m = [A[0] / k, A[1] / k, B[0] / k, B[1] / k, O[0] + box.x * A[0] + box.y * B[0], O[1] + box.x * A[1] + box.y * B[1]];
-        svg.animate([{ transform: `matrix(${m})`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "matrix(1,0,0,1,0,0)", opacity: 1 }], { duration: 850, easing: "cubic-bezier(.45, 0, .15, 1)" });
+        svg.animate([{ transform: `matrix(${m})`, opacity: 0 }, { opacity: 1, offset: 0.03 }, { transform: "matrix(1,0,0,1,0,0)", opacity: 1 }], { delay: LAND_MS, fill: "backwards", duration: 850, easing: "cubic-bezier(.45, 0, .15, 1)" });
       }
     },
   };
