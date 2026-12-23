@@ -48,14 +48,14 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
   const EN = { OKU: "\u267f\ufe0e", FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
   const small = n => nameOf({ bm: n, en: EN[n] || n });
-  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0, hops = [], lit = "";
+  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0, hops = [], lit = "", whole = null, glide = 0;
 
   const zoom = document.createElement("div");
   zoom.className = "zoom";
   const zoomBtn = (txt, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.dataset.k = k; zoom.append(b); return b; };
   zoomBtn("+", "zoomIn").onclick = () => scale(1 / 1.5);
   zoomBtn("−", "zoomOut").onclick = () => scale(1.5);
-  zoomBtn("⤢", "zoomFit").onclick = () => refit && refit();
+  zoomBtn("⤢", "zoomFit").onclick = () => { cancelAnimationFrame(glide); if (whole) whole(); }; // seluruh aras
 
   // ---------- Kamera ----------
   function apply() {
@@ -98,7 +98,8 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   }
   el.addEventListener("click", e => { if (!e.target.closest(".ask, .room:not(.blank), .area, .zoom")) close(); });
   el.addEventListener("keydown", e => { if (e.key === "Escape" && bubble) { e.stopPropagation(); close(); } });
-  function fit([x0, y0, x1, y1], min) {
+  // mid: kotak blok yang diletak di tengah skrin; saiz pelan kekal supaya seluruh aras boleh muat.
+  function fit([x0, y0, x1, y1], min, mid) {
     const full = el.clientHeight || 500, wide = el.clientWidth || 800, top = Math.min(topSpace(), full / 2);
     // Ruang untuk butang zum supaya tiada bilik tertutup: di bawah jika butang melintang (telefon), di kanan jika menegak.
     const flat = zoom.offsetWidth > zoom.offsetHeight, foot = flat ? zoom.offsetHeight + 16 : 0, side = flat ? 0 : zoom.offsetWidth + 16;
@@ -107,9 +108,30 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     if (w / h > W / H) h = w * H / W; else w = h * W / H;
     const u = w / W; // unit bagi setiap piksel; pelan dipusatkan dalam ruang yang tidak tertutup
     box = { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2 - top * u, w: wide * u, h: full * u };
+    if (mid) {
+      const cx = (mid[0] + mid[2]) / 2, cy = (mid[1] + mid[3]) / 2, tall = mid[3] - mid[1], gap = 12 * u;
+      box.x = Math.max(cx - wide * u / 2, mid[2] + gap - W * u); // begitu juga butang di kanan
+      box.y = cy - full * u / 2; // tengah skrin, kecuali jika bar di atas atau butang di bawah akan menutupnya
+      box.y = Math.min(Math.max(box.y, cy + tall / 2 + gap - (full - foot) * u), cy - tall / 2 - gap - top * u);
+    }
     apply();
   }
+  // Pelan meluncur dari kedudukan lama ke kedudukan baharu apabila bertukar blok pada aras yang sama.
+  function slide(from) {
+    const to = box;
+    let t0 = 0;
+    const tick = now => {
+      t0 = t0 || now;
+      const q = Math.min(1, (now - t0) / 520), k = q < 0.5 ? 4 * q * q * q : 1 - (2 - 2 * q) ** 3 / 2;
+      box = k < 1 ? Object.fromEntries(["x", "y", "w", "h"].map(a => [a, from[a] + (to[a] - from[a]) * k])) : to;
+      apply();
+      if (q < 1) glide = requestAnimationFrame(tick);
+    };
+    box = from; apply();
+    glide = requestAnimationFrame(tick);
+  }
   function scale(k, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
+    cancelAnimationFrame(glide);
     const w = Math.max(160, Math.min(3200, box.w * k)); k = w / box.w;
     box = { x: cx - (cx - box.x) * k, y: cy - (cy - box.y) * k, w, h: box.h * k };
     apply();
@@ -118,7 +140,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   const fingers = new Map();
   let moved = 0;
   el.addEventListener("wheel", e => { if (!box) return; e.preventDefault(); scale(e.deltaY > 0 ? 1.18 : 1 / 1.18, ...at(e)); }, { passive: false });
-  el.addEventListener("pointerdown", e => { if (e.target.closest(".zoom, .ask")) return; if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); });
+  el.addEventListener("pointerdown", e => { if (e.target.closest(".zoom, .ask")) return; cancelAnimationFrame(glide); if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); });
   addEventListener("pointermove", e => {
     const p = fingers.get(e.pointerId);
     if (!p || !box) return;
@@ -129,7 +151,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
       if (d0 > 10 && d1 > 10) scale(d0 / d1, ...at({ clientX: (e.clientX + o[0]) / 2, clientY: (e.clientY + o[1]) / 2 }));
     } else {
       moved += Math.hypot(e.clientX - p[0], e.clientY - p[1]);
-      if (moved > 5) { box.x -= (e.clientX - p[0]) * u; box.y -= (e.clientY - p[1]) * u; svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); follow(); }
+      if (moved > 5) { box.x -= (e.clientX - p[0]) * u; box.y -= (e.clientY - p[1]) * u; svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); signs(); follow(); }
     }
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
   });
@@ -147,9 +169,29 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     }
     return lines;
   }
+  // Nama blok malap: saiz tetap pada skrin, dan sentiasa pada bahagian blok yang kelihatan.
+  function signs() {
+    if (!hops.length) return;
+    const W = el.clientWidth || 800, u = box.w / W, k = W < 500 ? 0.8 : 1, flat = zoom.offsetWidth > zoom.offsetHeight;
+    const x0 = box.x + 8 * u, y0 = box.y + (topSpace() + 4) * u, x1 = box.x + box.w - ((flat ? 0 : zoom.offsetWidth + 8) + 8) * u, y1 = box.y + box.h - ((flat ? zoom.offsetHeight + 8 : 0) + 8) * u;
+    hops.forEach(h => {
+      const a = (h.w / 2) * k * u, b = 18 * k * u, seen = ([x, y]) => x - a >= x0 && x + a <= x1 && y - b >= y0 && y + b <= y1;
+      let at = h.at;
+      if (!seen(at)) {
+        const [ex, ey, fx, fy] = bounds(h.p), near = ([x, y]) => Math.hypot(x - h.at[0], y - h.at[1]);
+        const lx = Math.max(ex, x0 + a), rx = Math.min(fx, x1 - a), ty = Math.max(ey + b, y0 + b), by = Math.min(fy - b, y1 - b), spots = [];
+        if (lx <= rx && ty <= by) for (let i = 0; i <= 14; i++) for (let j = 0; j <= 14; j++) spots.push([lx + (rx - lx) * i / 14, ty + (by - ty) * j / 14]);
+        at = spots.filter(q => inside(q, h.p)).sort((q, r) => near(q) - near(r))[0];
+        // Blok hanya kelihatan sedikit di tepi: letak nama di tepi skrin, sebelah blok itu.
+        const part = ex < x1 && fx > x0 && ey < y1 && fy > y0;
+        at = at || (part ? [Math.max(x0 + a, Math.min(x1 - a, h.at[0])), Math.max(y0 + b, Math.min(y1 - b, h.at[1]))] : h.at);
+      }
+      h.g.setAttribute("transform", `translate(${at[0]} ${at[1]}) scale(${u * k})`);
+    });
+  }
   function relabel() {
     const u = box.w / (el.clientWidth || 800);
-    hops.forEach(h => h.g.setAttribute("transform", `translate(${h.x} ${h.y}) scale(${u * (el.clientWidth < 500 ? 0.8 : 1)})`)); // saiz tetap pada skrin
+    signs();
     labels.forEach(l => {
       l.g.replaceChildren();
       const tries = [];
@@ -197,7 +239,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     const sign = s("g", { class: "hopsign" }, g), w = name.length * 10.5 + 38;
     s("rect", { x: -w / 2, y: -18, width: w, height: 36, rx: 9 }, sign);
     s("text", { y: 6.5, "font-size": 18 }, sign, name + " \u203a");
-    hops.push({ g: sign, x: at[0], y: at[1] });
+    hops.push({ g: sign, at, p, w });
     g.addEventListener("click", go);
     g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     return g;
@@ -209,7 +251,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     // move: pelan keluar ke arah itu sementara susunan blok masuk; tanpa move, ia dibersihkan terus.
     // spot: kedudukan aras ini dalam susunan blok (blocks.spot); pelan rebah ke situ.
     leave(move, spot) {
-      cancelAnimationFrame(frame); clearTimeout(timer); close();
+      cancelAnimationFrame(frame); cancelAnimationFrame(glide); clearTimeout(timer); close();
       last = "";
       const clear = () => { el.hidden = true; el.classList.remove("leaving"); el.replaceChildren(zoom); };
       if (!move || !svg || !svg.isConnected) return clear();
@@ -233,7 +275,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     // floorId: "DE-3"; block: blok yang difokus; step: langkah semasa atau null; goal: destinasi atau null
     show(floorId, block, step, goal, from) {
       const f = FLOORS[floorId];
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame); cancelAnimationFrame(glide);
       clearTimeout(timer); el.classList.remove("leaving");
       const oldBox = box, old = last && svg && svg.isConnected ? svg : null;
       close(); spots = {};
@@ -372,10 +414,12 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
           frame = requestAnimationFrame(tick);
         }
       }
-      refit = () => fit(focus, min);
+      const mid = others.length ? bounds(f.outlines[block]) : null;
+      whole = () => fit(focus, min); refit = () => fit(focus, min, mid);
       // Kekalkan zum pengguna apabila paparan yang sama dilukis semula (contoh: tukar bahasa).
       const now = [floorId, block, step ? step.path.join() : "", goal ? goal.id : ""].join("|");
       if (now === key && oldBox) apply(); else refit();
+      if (had && had !== block && oldBox && !step) slide(oldBox);
       key = now;
       if (!from && move) {
         swapIn(svg, move);
