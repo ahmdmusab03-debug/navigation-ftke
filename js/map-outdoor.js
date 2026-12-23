@@ -66,7 +66,25 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   if (location.protocol.startsWith("http")) {
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 20, maxNativeZoom: 19 });
     L.control.layers(null, { "OpenStreetMap": tiles }, { position: "bottomleft", collapsed: false }).addTo(map);
-    map.on("overlayadd", () => base.remove()).on("overlayremove", () => base.addTo(map));
+    // Jubin sudah ada bangunan FTKE sendiri yang lebih kasar. Tutup dengan warna latar jubin supaya hanya Blok A-F kelihatan.
+    map.createPane("mask").style.zIndex = 250; // atas jubin (200), bawah bangunan (400)
+    const mask = L.layerGroup(CAMPUS_OSM.buildings.filter(b => FTKE_BUILDINGS.includes(b.id))
+      .map(b => L.polygon(b.ring, { pane: "mask", color: "#ffffe5", weight: 4, fillColor: "#ffffe5", fillOpacity: 1, interactive: false })));
+    // Pada zum bawah 18.5, nama fakulti pada jubin melimpah ke dua-dua sisi Blok A, termasuk Susur Elektronik. Tutup, kemudian lukis semula hujung jalan itu.
+    const road = [499, 500, 501, 502].map(i => N[i]), spill = L.layerGroup(), flat = { pane: "mask", interactive: false };
+    const at = lat => { const [a, b] = road; return [lat, a[1] + (b[1] - a[1]) * (lat - a[0]) / (b[0] - a[0])]; };
+    L.rectangle([[2.31428, 102.31997], [2.31466, 102.32044]], { ...flat, stroke: false, fillColor: "#ffffe5", fillOpacity: 1 }).addTo(spill);
+    const line = [at(2.31428), ...road.slice(1)];
+    const strokes = [["#c9c9c9", 9], ["#fff", 7]].map(([color, w]) => [w,
+      L.polyline(line, { ...flat, color, lineCap: "butt" }).addTo(spill),
+      L.circleMarker(road[3], { ...flat, stroke: false, fillColor: color, fillOpacity: 1 }).addTo(spill)]);
+    const cover = () => {
+      const z = map.getZoom(), k = 2 ** (z - Math.round(z));
+      strokes.forEach(([w, l, end]) => { l.setStyle({ weight: w * k }); end.setRadius(w * k / 2); });
+      if (map.hasLayer(mask) && z < 18.5) spill.addTo(map); else spill.remove();
+    };
+    map.on("zoomend", cover);
+    map.on("overlayadd", () => { base.remove(); mask.addTo(map); cover(); }).on("overlayremove", () => { base.addTo(map); mask.remove(); cover(); });
   }
   const far = () => el.classList.toggle("far", map.getZoom() < 17);
   map.on("zoomend", far);
