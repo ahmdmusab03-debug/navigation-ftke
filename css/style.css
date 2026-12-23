@@ -226,8 +226,9 @@ h1 img { height: 50px; width: auto; }
 #blocks .cell.goal { fill: var(--sign); stroke: var(--ink); stroke-width: .5; }
 #blocks .blk:hover .top, #blocks .blk:focus-visible .top { fill: #ffeadb; }
 #blocks .blk:hover .cell.named { fill: var(--b); }
-#blocks .blk:focus-visible { outline: none; }
-#blocks .blk:focus-visible .top { stroke: var(--route); stroke-width: 1; }
+/* Browser melukis petak segi empat pada blok yang ditekan. Ganti dengan garisan yang ikut bentuk blok atau aras itu sendiri. */
+#blocks .blk:focus, #plan [tabindex]:focus, .leaflet-interactive:focus { outline: none; }
+#blocks .blk:hover, #blocks .blk:focus, #blocks .blk:active { filter: drop-shadow(.7px 0 0 var(--ink)) drop-shadow(-.7px 0 0 var(--ink)) drop-shadow(0 .7px 0 var(--ink)) drop-shadow(0 -.7px 0 var(--ink)); }
 #blocks text { font-family: var(--display); font-weight: 700; text-anchor: middle; fill: var(--ink); pointer-events: none; }
 #blocks .letter rect, #blocks .level rect { fill: var(--ink); }
 #blocks .letter text, #blocks .level text { fill: #fff; }
