@@ -4,7 +4,7 @@
     ms: {
       title: "Cari Bilik FTKE", from: "Dari", to: "Ke", fromPh: "Anda di mana sekarang?", toPh: "Nama, kod atau nombor bilik",
       fromHere: "Dari sini", toHere: "Ke sini", swap: "Tukar Dari dan Ke", clear: "Kosongkan", close: "Tutup",
-      avoid: "Elak tangga",
+      avoid: "Guna lif jika ada",
       all: "Semua", lab: "Makmal", workshop: "Bengkel", research: "Penyelidikan", class: "Kuliah & seminar", surau: "Surau", office: "Pejabat", amenity: "Kemudahan",
       source: "Senarai bilik:", none: "Tiada padanan. Cuba kod seperti ME11, nombor pintu seperti E/2-21, atau nama seperti surau.",
       campus: "Kampus", block: "Blok", floor: f => `Aras ${f}`, zoomIn: "Zum masuk", zoomOut: "Zum keluar", zoomFit: "Muatkan semula", places: n => `${n} tempat`, seeFloors: "Lihat setiap aras", fold: "Kecilkan senarai", unfold: "Tunjuk senarai", chooseBlock: "Pilih blok untuk lihat setiap aras.", chooseFloor: "Pilih aras untuk buka pelannya.",
@@ -31,12 +31,12 @@
       noRoom: "Nombor bilik ini tidak diketahui. Tanya kakitangan di aras tersebut.",
       readSign: (b, f, r) => `Baca nombor pintu: Blok ${b}, ${f}, bilik ${r}.`,
       arrive: n => `Anda sampai di ${n}`, same: "Tempat mula dan destinasi berada di bilik yang sama.",
-      noRoute: "Tiada laluan tanpa tangga antara dua tempat ini. Pelan tidak menunjukkan lif di Blok E Aras 4 atau Blok F.", needFrom: "Pilih tempat mula untuk lihat laluan.",
+      noRoute: "Tiada laluan antara dua tempat ini.", noLift: "Tiada lif pada pelan untuk bahagian ini, jadi guna tangga.", needFrom: "Pilih tempat mula untuk lihat laluan.",
     },
     en: {
       title: "FTKE Room Finder", from: "From", to: "To", fromPh: "Where are you now?", toPh: "Name, code or room number",
       fromHere: "From here", toHere: "To here", swap: "Swap From and To", clear: "Clear", close: "Close",
-      avoid: "Avoid stairs",
+      avoid: "Use the lift if there is one",
       all: "All", lab: "Labs", workshop: "Workshops", research: "Research", class: "Lecture & seminar", surau: "Prayer rooms", office: "Offices", amenity: "Facilities",
       source: "Room list:", none: "No match. Try a code like ME11, a door number like E/2-21, or a name like toilet.",
       campus: "Campus", block: "Block", floor: f => `Level ${f}`, zoomIn: "Zoom in", zoomOut: "Zoom out", zoomFit: "Fit again", places: n => `${n} ${n === 1 ? "place" : "places"}`, seeFloors: "See every floor", fold: "Hide list", unfold: "Show list", chooseBlock: "Choose a block to see its floors.", chooseFloor: "Choose a floor to open its plan.",
@@ -63,7 +63,7 @@
       noRoom: "This room number is not known. Ask staff on that floor.",
       readSign: (b, f, r) => `Read the door number: Block ${b}, ${f}, room ${r}.`,
       arrive: n => `You have reached ${n}`, same: "Your start and destination are in the same room.",
-      noRoute: "There is no step-free route between these places. The plans show no lift on Block E Level 4 or in Block F.", needFrom: "Choose a starting point to see the route.",
+      noRoute: "There is no route between these places.", noLift: "The plan shows no lift for this part, so use the stairs.", needFrom: "Choose a starting point to see the route.",
     },
   };
 
@@ -233,7 +233,7 @@
 
   function update(push = true) {
     stop();
-    state.route = state.from && state.to ? Router.route(state.from, state.to, { avoidStairs: $("avoid").checked }) : null;
+    state.route = state.from && state.to ? Router.route(state.from, state.to, { useLift: $("avoid").checked }) : null;
     state.i = 0;
     const has = !!(state.route && !state.route.same);
     if (has) outdoor.setRoute(state.route); else outdoor.clear();
@@ -306,6 +306,12 @@
     const facade = '<path d="M50 126V38h130v88z" fill="#16245c"/><g fill="#ffe9d9"><path d="M60 50h14v14H60zM60 74h14v14H60zM156 50h14v14h-14zM156 74h14v14h-14z"/></g><path d="M28 126h174v6H28z" fill="#16245c"/>';
     let g = "";
     if (s.kind === "walk") g = town + `<g><g class="nudge-${s.dir}">` + line({ start: "M115 124V30M85 60L115 28L145 60", left: "M138 124V58H82M104 30L76 58L104 86", right: "M92 124V58H148M126 30L154 58L126 86" }[s.dir]) + "</g></g>";
+    else if (s.kind === "level" && s.via === "lift") {
+      g = '<path d="M98 128V18h84v110z" fill="#16245c"/><path d="M107 128V46h66v82z" fill="#ffe9d9"/><path d="M40 126h150v6H40z" fill="#16245c"/>'
+        + `<g><g transform="translate(140 125) scale(1.8)">${man}</g></g>`
+        + `<path d="${s.up ? "M130 38L140 25L150 38z" : "M130 26L140 39L150 26z"}" fill="#ff9a4d"/>`
+        + `<g><rect x="49" y="18" width="42" height="42" rx="3" fill="#fff"/><text x="70" y="51" font-size="34" ${F} fill="#16245c">${s.target}</text></g>`;
+    }
     else if (s.kind === "level") {
       const up = s.up, lx = up ? 72 : 158;
       g = `<path d="${up ? "M48 128V106H74V86H100V66H126V46H184V128Z" : "M46 128V46H104V66H130V86H156V106H184V128Z"}" fill="#16245c"/>`
@@ -375,6 +381,8 @@
     if (r) {
       const [head, hint] = say(s), last = state.i === r.steps.length - 1;
       const prev = h("button", { type: "button", className: "prev" }, "‹ " + t(state.i ? "prev" : "back"));
+      // Butang lif hidup tetapi laluan masih perlu tangga: beritahu pada langkah tangga itu.
+      const climbs = r.steps.filter(x => x.via === "stairs"), noLift = $("avoid").checked && r.stairs && (climbs.length ? climbs.includes(s) : !state.i);
       const next = h("button", { type: "button", className: "next" }, last ? t("done") : t("next") + " ›");
       prev.onclick = () => { if (state.i) go(state.i - 1); else exit(); };
       next.onclick = () => { if (last) exit(true); else go(state.i + 1); };
@@ -382,7 +390,7 @@
       auto.onclick = () => { if (timer) { stop(); renderStage(); } else play(); };
       const focused = card.contains(document.activeElement) ? ["next", "play", "prev"].find(c => document.activeElement.classList.contains(c)) : null;
       card.replaceChildren(picture(s), h("div", { className: "body" },
-        h("div", {}, h("div", { className: "cardtop" }, h("p", { className: "count" }, t("count", state.i + 1, r.steps.length)), cancel()), h("h2", {}, head), hint ? h("p", { className: "hint" }, hint) : null),
+        h("div", {}, h("div", { className: "cardtop" }, h("p", { className: "count" }, t("count", state.i + 1, r.steps.length)), cancel()), h("h2", {}, head), hint ? h("p", { className: "hint" }, hint) : null, noLift ? h("p", { className: "nolift" }, t("noLift")) : null),
         h("div", { className: "nav" }, prev, auto, next)));
       if (focused) card.querySelector("." + focused).focus();
       [...$("steps").children].forEach((li, i) => {

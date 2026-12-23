@@ -141,6 +141,7 @@ h1 img { height: 50px; width: auto; }
 .pic img, .pic svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card .count { margin: 0; font-size: 13px; color: var(--muted); }
 .card h2 { font: 700 21px/1.2 var(--display); margin: 2px 0 4px; text-wrap: balance; }
+.card .nolift { margin: 6px 0 0; padding: 6px 9px; border-left: 4px solid var(--sign); background: var(--soft); font-size: 13px; font-weight: 600; }
 .card .hint { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 60ch; }
 .card .body { display: flex; flex-direction: column; min-width: 0; }
 .card .nav { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
@@ -288,7 +289,6 @@ h1 img { height: 50px; width: auto; }
   /* Semasa ada laluan: peta di atas, kad langkah di bawah. */
   .routing .panel { flex: none; }
   .routing .route { display: none; }
-  .routing .avoid { display: none; }
   .routing .stage { flex: 1 1 0; }
   .card { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
   .pic { height: 96px; }

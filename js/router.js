@@ -46,6 +46,7 @@
     return p.block ? `${p.planId}:${p.roomKey}` : "o" + p.node;
   }
   // Hanya bangunan mula dan destinasi boleh dimasuki; bangunan lain tidak dijadikan jalan pintas.
+  // avoidStairs: true = tiada tangga langsung; "prefer" = tangga hanya jika tiada cara lain.
   function shortest(from, to, avoidStairs) {
     const inside = [from, to].map(id => G.get(id).floorId).filter(Boolean).map(f => FLOORS[f].building);
     const dist = new Map([[from, 0]]), prev = new Map(), done = new Set(), heap = [[0, from]];
@@ -79,10 +80,10 @@
       done.add(u);
       if (u === to) break;
       for (const e of G.get(u).adj) {
-        if (avoidStairs && e.kind === "stairs") continue;
+        if (avoidStairs === true && e.kind === "stairs") continue;
         const n = G.get(e.to);
         if (!n.out && !inside.includes(FLOORS[n.floorId].building)) continue;
-        const nd = d + e.w;
+        const nd = d + e.w + (avoidStairs && e.kind === "stairs" ? 1000 : 0);
         if (nd < (dist.has(e.to) ? dist.get(e.to) : Infinity)) {
           dist.set(e.to, nd); prev.set(e.to, u); push([nd, e.to]);
         }
@@ -179,7 +180,7 @@
   function route(from, to, opts = {}) {
     const a = placeNode(from), b = placeNode(to);
     if (a === b) return { same: true, steps: [] };
-    const path = shortest(a, b, !!opts.avoidStairs);
+    const path = shortest(a, b, opts.useLift ? "prefer" : !!opts.avoidStairs);
     if (!path) return null;
 
     // Pecahkan kepada larian: luar, atau satu aras.
@@ -219,7 +220,8 @@
         i = j - 1;
       }
     }
-    return { path, steps, outdoorMetres: outM, unverified: steps.some(s => s.unverified) };
+    const stairs = path.some((id, i) => i > 0 && G.get(path[i - 1]).adj.some(e => e.to === id && e.kind === "stairs"));
+    return { path, steps, stairs, outdoorMetres: outM, unverified: steps.some(s => s.unverified) };
   }
 
   build();

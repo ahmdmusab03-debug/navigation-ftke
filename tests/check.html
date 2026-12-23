@@ -113,6 +113,9 @@ same("ME1→ME13: Aras 1 terus ke Aras 4", [kinds("ME1", "ME13"), go("ME1", "ME1
 same("ME1→ME13 tanpa tangga: tiada laluan", go("ME1", "ME13", { avoidStairs: true }), null);
 same("ME1→ME11 tanpa tangga: guna lif", go("ME1", "ME11", { avoidStairs: true }).steps.map(s => s.via).filter(Boolean), ["lift"]);
 same("BK1→Pusat Sumber tanpa tangga: guna lif", go("BK1", "PS", { avoidStairs: true }).steps.map(s => s.via).filter(Boolean), ["lift"]);
+same("Guna lif jika ada: ME1→ME13 naik lif ke Aras 3, kemudian tangga", go("ME1", "ME13", { useLift: true }).steps.map(s => s.via).filter(Boolean), ["lift", "stairs"]);
+same("Guna lif jika ada: ME1→ME11 tiada tangga", [go("ME1", "ME11", { useLift: true }).stairs, go("ME1", "ME11", { useLift: true }).steps.map(s => s.via).filter(Boolean)], [false, ["lift"]]);
+check("Guna lif jika ada: sentiasa ada laluan, dan tiada tangga apabila laluan tanpa tangga wujud", FACILITIES.flatMap(a => ["L546522580", "ME1", "BK1", "ME4"].flatMap(b => { const r = go(b, a.id, { useLift: true }); return r && (r.same || r.stairs === !go(b, a.id, { avoidStairs: true })) ? [] : [b + "→" + a.id]; })));
 same("ME7→ME14: keluar, masuk F", kinds("ME7", "ME14"), ["level", "exit", "findBlock", "level", "toRoom"]);
 check("Laluan antara tempat di kampus kekal di luar bangunan FTKE", LANDMARKS.flatMap(l => {
   const p = Router.shortest("o" + l.node, "o" + FTKE_ARRIVAL_NODE);
