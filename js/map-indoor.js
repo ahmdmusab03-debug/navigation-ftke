@@ -164,7 +164,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
     resize() { if (refit) refit(); },
     ask,
     // floorId: "DE-3"; block: blok yang difokus; step: langkah semasa atau null; goal: destinasi atau null
-    show(floorId, block, step, goal) {
+    show(floorId, block, step, goal, from) {
       const f = FLOORS[floorId];
       cancelAnimationFrame(frame);
       const oldBox = box;
@@ -172,7 +172,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       el.replaceChildren(zoom);
       zoom.querySelectorAll("button").forEach(b => { b.setAttribute("aria-label", t(b.dataset.k)); b.title = t(b.dataset.k); });
       // Aras baharu masuk dari atas atau bawah, ikut arah pergerakan.
-      const [b0, f0] = last.split("-"), move = b0 !== f.building ? "in" : f.floor > f0 ? "up" : f.floor < f0 ? "down" : "";
+      const [b0, f0] = last.split("-"), move = from ? "land" : b0 !== f.building ? "in" : f.floor > f0 ? "up" : f.floor < f0 ? "down" : "";
       last = floorId;
       svg = s("svg", { class: move, role: "group", "aria-label": `${t("block")} ${f.building.split("").join(", ")}, ${t("floor", f.floor)}` });
       el.prepend(svg);
@@ -289,6 +289,10 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       const now = [floorId, block, step ? step.path.join() : "", goal ? goal.id : ""].join("|");
       if (now === key && oldBox) apply(); else refit();
       key = now;
+      if (from) { // aras yang ditekan rebah daripada pandangan 3D menjadi pelan ini
+        const { A, B, O } = from, k = el.clientWidth / box.w, m = [A[0] / k, A[1] / k, B[0] / k, B[1] / k, O[0] + box.x * A[0] + box.y * B[0], O[1] + box.x * A[1] + box.y * B[1]];
+        svg.animate([{ transform: `matrix(${m})`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "matrix(1,0,0,1,0,0)", opacity: 1 }], { duration: 850, easing: "cubic-bezier(.45, 0, .15, 1)" });
+      }
     },
   };
 };

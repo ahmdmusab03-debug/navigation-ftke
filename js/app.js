@@ -178,6 +178,10 @@
     stop();
     outdoor.dive(b, () => { landing = true; look(b); landing = false; });
   }
+  // Kampus -> FTKE -> blok -> aras: setiap langkah zum masuk ke langkah seterusnya.
+  function travel(v) {
+    if (state.view === "out" && v !== "out" && !v.includes("-")) dive(v); else look(v);
+  }
   const outdoor = OutdoorMap($("map"), { onPick: pick, onBlock: dive, nameOf, t });
   const blocks = BlocksMap($("blocks"), { onView: look, nameOf, t });
   const indoor = IndoorMap($("plan"), { onPick: pick, nameOf, t });
@@ -363,7 +367,7 @@
     // Tab: kampus, blok, aras
     const views = $("views"), tab = (label, view, on, title) => {
       const b = h("button", { type: "button", title: title || label, "aria-pressed": String(on) }, label);
-      b.onclick = () => { stop(); state.view = view; renderStage(); };
+      b.onclick = () => travel(view);
       return b;
     };
     const v = state.view, [vb, vf] = v.split("-"), inBlock = vb in PLAN_OF;
@@ -403,6 +407,7 @@
 
     $("app").classList.toggle("inside", !r && v !== "out"); // telefon: beri lebih ruang kepada pelan
     const goal = state.to && state.to.block ? state.to : null, iso = v === "ftke" || (inBlock && !vf);
+    const from = vf ? blocks.spot(v) : null; // diukur sebelum paparan blok disembunyikan
     $("map").hidden = v !== "out"; $("blocks").hidden = !iso; $("plan").hidden = !vf;
     const known = vf && FLOORS[planOf(v)].source === "plan", badge = $("badge");
     badge.hidden = v === "out";
@@ -411,8 +416,8 @@
     barSpace(); // peta mengukur bar dan nota, jadi kedua-duanya mesti siap dahulu
     if (v === "out") { outdoor.refresh(); if (showStep) outdoor.showStep(s); }
     else if (iso) blocks.show(v, goal);
-    else indoor.show(planOf(v), vb, showStep ? s : null, goal);
-    if (!iso) blocks.leave();
+    else indoor.show(planOf(v), vb, showStep ? s : null, goal, from);
+    if (!iso) blocks.leave(from ? from.floor : null);
   }
   function render() {
     document.documentElement.lang = state.lang;
@@ -440,7 +445,7 @@
     $("places").replaceChildren(...Object.keys(PLAN_OF).filter(b => shown.some(p => p.block === b)).map(b => {
       const mine = shown.filter(p => p.block === b), head = h("button", { type: "button", className: "bhead", title: t("seeFloors"), "aria-label": `${t("block")} ${b}, ${t("places", mine.length)}. ${t("seeFloors")}` },
         h("span", { className: "big" }, b), h("span", { className: "about" }, `${t("block")} ${b}`, h("small", {}, t("places", mine.length)), h("small", { className: "go" }, t("seeFloors") + " ›")), miniBlock(b));
-      head.onclick = () => look(b);
+      head.onclick = () => travel(b);
       const box = h("section", { className: "group", "aria-label": `${t("block")} ${b}` }, h("h2", {}, head));
       box.style.setProperty("--b", BLOCK_COLORS[b]);
       for (const f of FLOOR_LIST) {

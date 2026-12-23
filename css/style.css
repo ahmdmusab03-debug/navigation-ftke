@@ -154,7 +154,7 @@ h1 img { height: 50px; width: auto; }
 .leaflet-container { font: inherit; }
 .lm { background: none; border: 0; box-shadow: none; padding: 0; font: 600 12px/1.1 var(--body); color: #333c47; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; white-space: normal; width: 110px; text-align: center; }
 .lm::before { display: none; }
-.lm.ftke { font: 700 17px/1 var(--display); color: var(--ink); }
+.lm.ftke { pointer-events: auto; cursor: pointer; padding-top: 3px; font: 700 17px/1 var(--display); color: var(--ink); }
 #map.far .lm:not(.first) { display: none; }
 .pop b { display: block; margin-bottom: 8px; }
 .pop button { border: 1px solid var(--ink); background: #fff; border-radius: 4px; padding: 6px 10px; margin-right: 6px; }
@@ -254,6 +254,11 @@ h1 img { height: 50px; width: auto; }
 #blocks .entering .letter { opacity: 0; transition: opacity .3s .4s; }
 #blocks .gone { opacity: 0; transition: opacity .3s; }
 #blocks .rising .level, #blocks .rising .tag { animation: fade .4s .75s backwards; }
+/* Dari susunan aras ke pelan: aras lain hilang dahulu, aras yang ditekan memudar di bawah pelannya. */
+#blocks.landing { display: block !important; pointer-events: none; }
+#blocks.landing .blk { opacity: 0; filter: none; transition: opacity .2s !important; }
+#blocks.landing .blk.target { transition: opacity .35s .05s !important; }
+#blocks.landing .links { opacity: 0; }
 /* Butang kecilkan senarai: tab di tepi sidebar; bar penuh di bawah senarai pada telefon. */
 .fold { position: absolute; left: 100%; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 24px; height: 64px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 10px 10px 0; background: #fff; box-shadow: 3px 2px 8px rgb(22 36 92 / .16); font-weight: 600; font-size: 13.5px; }
 .fold:hover { background: var(--sign); }
@@ -338,6 +343,8 @@ h1 img { height: 50px; width: auto; }
 #plan svg.up { animation: fromTop .45s cubic-bezier(.2, .8, .2, 1); }
 #plan svg.down { animation: fromBottom .45s cubic-bezier(.2, .8, .2, 1); }
 #plan svg.in { animation: fade .3s; }
+#plan svg.land { transform-origin: 0 0; }
+#plan svg.land .lbl { animation: fade .3s .6s backwards; }
 @keyframes fromTop { from { transform: translateY(-45%); opacity: 0; } }
 @keyframes fromBottom { from { transform: translateY(45%); opacity: 0; } }
 #plan .goal path { animation: glow 1.5s ease-in-out infinite alternate; }

@@ -62,7 +62,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
 
   // ---------- Zum masuk ke satu blok, kemudian angkat setiap aras ----------
   const ZOOM = 750, OPEN = 1000;
-  let over = null, anim = 0;
+  let over = null, pile = null, anim = 0, timer = 0;
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   function run(ms, ease, step, done) {
     let t0 = 0;
@@ -160,6 +160,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
     const box = frame(pts, [size, size, size, size * 1.6]);
     look(svg, box);
     // whole: mula sebagai blok penuh, sama seperti dalam paparan FTKE (kecondongan 0.46 berbanding 0.4).
+    pile = { b, box, floors, place: (i, p) => { const q = I(Ws[i](p)); return [q[0], q[1] - lift[i]]; } };
     spread(items, animate, whole ? i => `translate(0px, ${-(i + 1) * STEP}px) scaleY(1.15)` : null);
     return { svg, box };
   }
@@ -169,14 +170,32 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
     // view: "ftke" atau huruf blok
     show(view, goal) {
       const animate = view !== last, inward = animate && last === "ftke" && over;
-      cancelAnimationFrame(anim);
+      cancelAnimationFrame(anim); clearTimeout(timer); el.classList.remove("landing");
       last = view; lastGoal = goal;
       if (inward) { el.classList.add("fresh"); enter(view, goal); return; }
-      el.replaceChildren(); over = null;
+      el.replaceChildren(); over = pile = null;
       if (view === "ftke") overview(goal, animate); else stack(view, goal, animate);
       el.classList.toggle("fresh", animate);
     },
     resize() { if (last) this.show(last, lastGoal); },
-    leave() { cancelAnimationFrame(anim); over = null; last = ""; el.replaceChildren(); },
+    // Kedudukan satu aras pada skrin sekarang: titik pelan -> piksel. Pelan 2D bermula dari situ (map-indoor.js).
+    spot(view) {
+      const [b, fl] = view.split("-"), i = FLOOR_LIST.indexOf(fl);
+      if (!pile || last !== b || i < 0) return null;
+      const { box, floors, place } = pile, k = el.clientWidth / box[2], deep = Math.max(...floors[i].outlines[b].map(p => p[1]));
+      const px = p => { const q = place(i, p); return [(q[0] - box[0]) * k, (q[1] - box[1]) * k]; };
+      const o = px([0, 165]), x = px([1000, 165]), y = px([0, deep]), A = [0, 1].map(j => (x[j] - o[j]) / 1000), B = [0, 1].map(j => (y[j] - o[j]) / (deep - 165));
+      return { A, B, O: [0, 1].map(j => o[j] - 165 * B[j]), floor: i };
+    },
+    // floor: aras yang sedang dibuka; semua aras memudar sementara pelannya mendekat.
+    leave(floor) {
+      cancelAnimationFrame(anim); clearTimeout(timer);
+      const clear = () => { over = pile = null; el.classList.remove("landing"); el.replaceChildren(); };
+      last = "";
+      if (floor == null) return clear();
+      el.querySelectorAll(".layer")[floor].classList.add("target");
+      el.classList.add("landing");
+      timer = setTimeout(clear, 420);
+    },
   };
 };

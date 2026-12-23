@@ -45,8 +45,8 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   const blocks = {};
   for (const b in BLOCK_SHAPES)
     blocks[b] = L.polygon(BLOCK_SHAPES[b].map(r => [r]), { color: "#16245c", weight: 2, className: "bld ftke-b", fillColor: BLOCK_COLORS[b], fillOpacity: 1 }).addTo(map)
-      .bindTooltip(b, { permanent: true, direction: "center", className: "lm letter" }).on("click", () => onBlock(b));
-  L.marker([Math.max(...BLOCK_SHAPES.F.flat().map(p => p[0])) + 0.00012, 102.32], { interactive: false, keyboard: false, icon: L.divIcon({ className: "lm ftke first", html: "FTKE", iconSize: [60, 18] }) }).addTo(map);
+      .bindTooltip(b, { permanent: true, direction: "center", className: "lm letter" }).on("click", () => onBlock(map.getZoom() < 17 ? "ftke" : b)); // dari jauh blok terlalu kecil untuk dipilih satu-satu
+  L.marker([Math.max(...BLOCK_SHAPES.F.flat().map(p => p[0])) + 0.00012, 102.32], { icon: L.divIcon({ className: "lm ftke first", html: "FTKE", iconSize: [60, 24] }) }).addTo(map).on("click", () => onBlock("ftke"));
 
   if (location.protocol.startsWith("http")) {
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 20, maxNativeZoom: 19 });
@@ -106,17 +106,17 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   let said = "";
   const look = () => ({ center: map.getCenter(), zoom: map.getZoom() });
 
-  // Zum masuk ke satu blok, kemudian peta memudar di atas paparan aras. done() dipanggil apabila kamera sampai.
+  // Zum masuk ke satu blok, atau "ftke" untuk semua blok, kemudian peta memudar di atas paparan seterusnya. done() dipanggil apabila kamera sampai.
   let trip = null;
   // Semasa terbang, Leaflet hanya membesarkan lukisan lama. --k mengecilkan garisan semula supaya tidak jadi tebal.
   const thin = k => el.style.setProperty("--k", k);
   map.on("zoom", () => { if (trip) thin(2 ** (trip.from.zoom - map.getZoom())); }).on("moveend", () => thin(1));
   function dive(b, done) {
     if (trip) return;
-    const shape = blocks[b].getElement();
-    trip = { from: look(), shape };
-    el.classList.add("diving"); shape.classList.add("target");
-    map.flyToBounds(blocks[b].getBounds(), { paddingTopLeft: [40, topSpace() + 30], paddingBottomRight: [40, 40], maxZoom: 20, duration: 0.75 });
+    const chosen = b === "ftke" ? Object.values(blocks) : [blocks[b]], shapes = chosen.map(p => p.getElement());
+    trip = { from: look(), shapes };
+    el.classList.add("diving"); shapes.forEach(s => s.classList.add("target"));
+    map.flyToBounds(L.featureGroup(chosen).getBounds(), { paddingTopLeft: [40, topSpace() + 30], paddingBottomRight: [40, 40], maxZoom: 20, duration: 0.75 });
     trip.timer = setTimeout(() => {
       el.classList.add("leaving");
       done();
@@ -126,10 +126,10 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   // Tamatkan zum pada bila-bila masa dan pulangkan peta ke kedudukan sebelum blok ditekan.
   function surface() {
     if (!trip) return;
-    const { from, shape, timer } = trip;
+    const { from, shapes, timer } = trip;
     trip = null;
     clearTimeout(timer);
-    el.classList.remove("diving", "leaving"); shape.classList.remove("target");
+    el.classList.remove("diving", "leaving"); shapes.forEach(s => s.classList.remove("target"));
     map.setView(from.center, from.zoom, { animate: false });
   }
 
