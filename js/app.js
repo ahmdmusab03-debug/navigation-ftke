@@ -238,19 +238,26 @@
 
   // Keluar dari laluan. Tempat mula dikekalkan supaya destinasi lain mudah dipilih.
   let after = null;
-  function exit(clearFrom) {
-    after = { from: clearFrom ? null : state.from, to: null };
+  // Tamat (arrived): peta kekal di destinasi. Batal atau Kembali: balik ke paparan sebelum destinasi dipilih.
+  let reached = null;
+  function exit(arrived) {
+    after = { from: arrived ? null : state.from, to: null, arrived };
     if (history.state && history.state.route) history.back(); // popstate menyambung
     else restore();
   }
   function restore() {
     stop();
+    const end = after && after.arrived;
+    if (end) {
+      state.view = end.view;
+      reached = end.view === "out" ? null : { view: end.view, place: state.to };
+      if (reached) indoor.hold(end.view);
+    }
     if (after) { state.from = after.from; state.to = after.to; after = null; update(false); }
     else fromHash();
     if (state.to) return;
-    state.view = last ? last.view : "out";
-    renderStage();
-    if (last) outdoor.setView(last.map); else outdoor.home();
+    if (!end) { state.view = last ? last.view : "out"; renderStage(); }
+    if (!end) { if (last) outdoor.setView(last.map); else outdoor.home(); }
     setScroll(last ? last.scroll : 0);
     $("directory").focus({ preventScroll: true });
   }
@@ -410,7 +417,7 @@
       const climbs = r.steps.filter(x => x.via === "stairs"), noLift = $("avoid").checked && r.stairs && (climbs.length ? climbs.includes(s) : !state.i);
       const next = h("button", { type: "button", className: "next" }, last ? t("done") : t("next") + " ›");
       prev.onclick = () => { if (state.i) go(state.i - 1); else exit(); };
-      next.onclick = () => { if (last) exit(true); else go(state.i + 1); };
+      next.onclick = () => { if (last) exit(s); else go(state.i + 1); };
       const auto = h("button", { type: "button", className: "play", title: t("playHint") }, (timer ? "❚❚ " : "▶ ") + t(timer ? "pause" : "play"));
       auto.onclick = () => { if (timer) { stop(); renderStage(); } else play(); };
       const focused = card.contains(document.activeElement) ? ["next", "play", "prev"].find(c => document.activeElement.classList.contains(c)) : null;
@@ -427,7 +434,8 @@
     }
 
     $("app").classList.toggle("inside", !r && v !== "out"); // telefon: beri lebih ruang kepada pelan
-    const goal = state.to && state.to.block ? state.to : null, iso = v === "ftke" || (inBlock && !vf);
+    if (reached && (state.to || reached.view !== v)) reached = null; // destinasi kekal bertanda sehingga pengguna beralih
+    const goal = state.to && state.to.block ? state.to : reached ? reached.place : null, iso = v === "ftke" || (inBlock && !vf);
     const from = vf ? blocks.spot(v) : null; // diukur sebelum paparan blok disembunyikan
     // Dari satu blok (susunan aras atau pelan) ke susunan aras blok lain: ikut turutan huruf.
     const was = shown, [wb, wf] = was.split("-"), fold = !vf && wf && wb === vb, move = inBlock && !vf && wb in PLAN_OF && shown !== v ? (vb > wb ? "next" : "prev") : null;

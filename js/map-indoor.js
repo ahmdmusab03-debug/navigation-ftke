@@ -55,7 +55,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
   const EN = { FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
   const small = n => nameOf({ bm: n, en: EN[n] || n });
-  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0, hops = [], lit = "", whole = null, glide = 0;
+  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0, hops = [], lit = "", whole = null, glide = 0, held = "", unit = 1;
 
   const zoom = document.createElement("div");
   zoom.className = "zoom";
@@ -66,9 +66,16 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
 
   // ---------- Kamera ----------
   function apply() {
+    unit = box.w / (el.clientWidth || 800);
     svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
     relabel();
     follow();
+  }
+
+  function keep() {
+    const u = unit;
+    box = { ...box, w: (el.clientWidth || 800) * u, h: (el.clientHeight || 500) * u };
+    apply();
   }
 
   // ---------- Kotak Dari sini / Ke sini ----------
@@ -269,7 +276,9 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   }
 
   return {
-    resize() { if (refit) refit(); },
+    resize() { if (held) keep(); else if (refit) refit(); },
+    // Selepas Tamat: aras ini kekal pada kedudukan dan zum yang sama walaupun kad laluan ditutup.
+    hold(view) { if (box && last === view.replace(/^./, b => PLAN_OF[b])) held = view; },
     // Pusat (piksel tetingkap) dan luas satu blok pada pelan seperti yang kelihatan sekarang.
     mass(b) {
       const f = FLOORS[key.split("|")[0]];
@@ -467,8 +476,9 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
       whole = () => fit(focus, min); refit = () => fit(focus, min, mid);
       // Kekalkan zum pengguna apabila paparan yang sama dilukis semula (contoh: tukar bahasa).
       const now = [floorId, block, step ? step.path.join() : "", goal ? goal.id : ""].join("|");
-      if (now === key && oldBox) apply(); else refit();
-      if (had && had !== block && oldBox && !step) slide(oldBox);
+      if (held !== `${block}-${f.floor}` || step) held = "";
+      if (held && oldBox) keep(); else if (now === key && oldBox) apply(); else refit();
+      if (had && had !== block && oldBox && !step && !held) slide(oldBox);
       key = now;
       if (!from && move) {
         swapIn(svg, move);
