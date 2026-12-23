@@ -41,23 +41,55 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
     g.addEventListener("click", go);
     g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   }
-  function frame(svg, pts, [l, tp, r, b]) {
+  // Kotak paparan yang memuatkan semua titik, dengan nisbah sama seperti skrin.
+  function frame(pts, [l, tp, r, b]) {
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const H = Math.max(el.clientHeight || 500, 200), top = Math.min(topSpace(), H / 2), tall = Math.max(...ys) + b - Math.min(...ys);
     const x = Math.min(...xs) - l, y = Math.min(...ys) - Math.max(tp, tall * top / (H - top)); // ruang bar dan nota terapung
-    svg.setAttribute("viewBox", `${x} ${y} ${Math.max(...xs) + r - x} ${Math.max(...ys) + b - y}`);
+    const w0 = Math.max(...xs) + r - x, h0 = Math.max(...ys) + b - y, k = (el.clientWidth || 800) / H;
+    const w = Math.max(w0, h0 * k), h = w / k;
+    return [x - (w - w0) / 2, y - (h - h0) / 2, w, h];
   }
+  const look = (svg, box) => svg.setAttribute("viewBox", box.join(" "));
   // Mula bercantum, kemudian bergerak ke kedudukan terpisah.
-  const spread = (items, animate) => {
-    const go = () => items.forEach(([g, x, y]) => { g.style.transform = `translate(${x}px, ${y}px)`; });
+  const spread = (items, animate, from) => {
+    const go = () => items.forEach(([g, x, y]) => { g.style.transform = `translate(${x}px, ${y}px) scaleY(1)`; });
     if (!animate) return go();
-    items.forEach(([g]) => { g.style.transform = "translate(0px, 0px)"; });
+    items.forEach(([g], i) => { g.style.transform = from ? from(i) : "translate(0px, 0px) scaleY(1)"; });
     el.getBoundingClientRect();
     setTimeout(go, 60);
   };
 
+  // ---------- Zum masuk ke satu blok, kemudian angkat setiap aras ----------
+  const ZOOM = 750, OPEN = 1000;
+  let over = null, anim = 0;
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  function run(ms, ease, step, done) {
+    let t0 = 0;
+    const tick = now => {
+      t0 = t0 || now;
+      const k = Math.min(1, (now - t0) / ms);
+      step(ease(k));
+      if (k < 1) anim = requestAnimationFrame(tick); else if (done) done();
+    };
+    anim = requestAnimationFrame(tick);
+  }
+  function enter(b, goal) {
+    const { svg, box, blocks } = over, { g, off, pts } = blocks[b], near = frame(pts, [7, 7, 7, 7]);
+    svg.classList.add("entering"); g.classList.add("target");
+    run(ZOOM, k => (k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2), k => look(svg, mix(box, near, k)), () => {
+      const next = stack(b, goal, true, true), shift = [off[0], off[1], 0, 0], start = near.map((v, i) => v - shift[i]);
+      next.svg.classList.add("rising");
+      el.append(svg); // blok lama di atas, dan pudar semasa aras mula terangkat
+      svg.classList.add("gone");
+      const cam = k => { const c = mix(start, next.box, k); look(next.svg, c); look(svg, c.map((v, i) => v + shift[i])); };
+      cam(0);
+      run(OPEN, k => 1 - (1 - k) ** 3, cam, () => svg.remove());
+    });
+  }
+
   function overview(goal, animate) {
-    const svg = s("svg", { role: "group", "aria-label": "FTKE" }, el), I = iso(0.46), pts = [], items = [];
+    const svg = s("svg", { role: "group", "aria-label": "FTKE" }, el), I = iso(0.46), pts = [], items = [], blocks = {};
     ["F", "E", "D", "A", "B", "C"].forEach((b, n) => {
       const g = s("g", { class: "blk" + (goal && goal.block === b ? " has-goal" : ""), style: `--b:${BLOCK_COLORS[b]};transition-delay:${n * 60}ms` }, svg);
       let sign = [0, 0], z = 0;
@@ -75,13 +107,17 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
       button(g, `${t("block")} ${b}`, () => onView(b));
       items.push([g, off[0], off[1]]);
       const low = FLOORS[`${PLAN_OF[b]}-1`], base = low.outlines[b].map(world(b, low));
-      base.forEach(p => { const a = I(p, 0), z = I(p, 4 * STEP); pts.push([a[0] + off[0], a[1] + off[1]], [z[0] + off[0], z[1] + off[1]]); });
+      const own = base.flatMap(p => { const a = I(p, 0), z = I(p, 4 * STEP); return [[a[0] + off[0], a[1] + off[1]], [z[0] + off[0], z[1] + off[1]]]; });
+      pts.push(...own);
+      blocks[b] = { g, off, pts: own };
     });
-    frame(svg, pts, [6, 6, 6, 6]);
+    const box = frame(pts, [6, 6, 6, 6]);
+    look(svg, box);
+    over = { svg, box, blocks };
     spread(items, animate);
   }
 
-  function stack(b, goal, animate) {
+  function stack(b, goal, animate, whole) {
     const svg = s("svg", { role: "group", "aria-label": `${t("block")} ${b}` }, el), I = iso(0.4), pts = [], items = [];
     const floors = FLOOR_LIST.map(fl => FLOORS[`${PLAN_OF[b]}-${fl}`]);
     const Ws = floors.map(f => world(b, f));
@@ -102,7 +138,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
       });
     });
     floors.forEach((f, i) => {
-      const g = s("g", { class: "blk layer" + (goal && goal.planId === f.id && goal.block === b ? " has-goal" : ""), style: `--b:${BLOCK_COLORS[b]};transition-delay:${i * 90}ms` }, svg);
+      const g = s("g", { class: "blk layer" + (goal && goal.planId === f.id && goal.block === b ? " has-goal" : ""), style: `--b:${BLOCK_COLORS[b]};transition-delay:${(whole ? 3 - i : i) * 90}ms` }, svg);
       slab(g, outs[i], 0, I, 1.4);
       rooms(g, f, b, Ws[i], 0, I, goal);
       const seen = new Set();
@@ -121,21 +157,26 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
       pts.push([left - size * 5.4, y - lift[i]]);
     });
     svg.append(links);
-    frame(svg, pts, [size, size, size, size * 1.6]);
-    spread(items, animate);
+    const box = frame(pts, [size, size, size, size * 1.6]);
+    look(svg, box);
+    // whole: mula sebagai blok penuh, sama seperti dalam paparan FTKE (kecondongan 0.46 berbanding 0.4).
+    spread(items, animate, whole ? i => `translate(0px, ${-(i + 1) * STEP}px) scaleY(1.15)` : null);
+    return { svg, box };
   }
 
   let last = "", lastGoal = null;
   return {
     // view: "ftke" atau huruf blok
     show(view, goal) {
-      el.replaceChildren();
-      const animate = view !== last;
+      const animate = view !== last, inward = animate && last === "ftke" && over;
+      cancelAnimationFrame(anim);
       last = view; lastGoal = goal;
+      if (inward) { el.classList.add("fresh"); enter(view, goal); return; }
+      el.replaceChildren(); over = null;
       if (view === "ftke") overview(goal, animate); else stack(view, goal, animate);
       el.classList.toggle("fresh", animate);
     },
     resize() { if (last) this.show(last, lastGoal); },
-    leave() { last = ""; el.replaceChildren(); },
+    leave() { cancelAnimationFrame(anim); over = null; last = ""; el.replaceChildren(); },
   };
 };
