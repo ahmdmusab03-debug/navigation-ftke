@@ -213,15 +213,13 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     signs();
     labels.forEach(l => {
       l.g.replaceChildren();
-      if (l.icon) {
-        const draw = (x, y, px) => s("path", { class: "pict " + l.icon, d: glyphPath(l.icon), transform: `translate(${x - px * u / 2} ${y - px * u / 2}) scale(${px * u / 24})` }, l.g);
-        const px = Math.min(32, Math.min(l.w, l.h) / u * 0.86), two = l.twin;
-        if (two && Math.min(...two.sides) / u * 0.86 < 15) { // terlalu kecil (telefon): satu lencana untuk kedua-dua bilik, dilukis oleh bilik kedua
-          if (!two.draws) return;
-          const [x0, y0, x1, y1] = two.box, x = (x0 + x1) / 2, y = (y0 + y1) / 2, side = Math.min(22, Math.min(x1 - x0, y1 - y0) / u);
-          s("rect", { class: "badge-wc", x: x - side * u / 2, y: y - side * u / 2, width: side * u, height: side * u, rx: side * u * 0.2 }, l.g);
-          draw(x, y, side * 0.86).classList.add("light");
-        } else if (px >= 5) draw(l.x, l.y, px);
+      if (l.icon) { // satu lencana yang sama pada semua zum; dua bilik tandas berkongsi satu, dilukis oleh bilik kedua
+        if (l.twin && !l.twin.draws) return;
+        const [x0, y0, x1, y1] = l.twin ? l.twin.box : [l.x - l.w / 2, l.y - l.h / 2, l.x + l.w / 2, l.y + l.h / 2];
+        const x = (x0 + x1) / 2, y = (y0 + y1) / 2, side = Math.min(32, Math.min(x1 - x0, y1 - y0) / u * (l.twin ? 1 : 0.9)), k = side * 0.86 * u;
+        if (side < 6) return;
+        s("rect", { class: "badge-wc", x: x - side * u / 2, y: y - side * u / 2, width: side * u, height: side * u, rx: side * u * 0.2 }, l.g);
+        s("path", { class: "pict " + l.icon, d: glyphPath(l.icon), transform: `translate(${x - k / 2} ${y - k / 2}) scale(${k / 24})` }, l.g);
         return;
       }
       const tries = [];
@@ -383,8 +381,7 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
             Object.assign(mine, { key: r.k, p: r.p });
             if (other) {
               twin = bounds([...r.p, ...other.p]);
-              const sides = [mine, other].map(l => Math.min(l.w, l.h));
-              mine.twin = { box: twin, sides, draws: true }; other.twin = { box: twin, sides };
+              mine.twin = { box: twin, draws: true }; other.twin = { box: twin };
             }
           }
           pickable(g, here, r.b, twin, r);
