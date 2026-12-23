@@ -175,14 +175,18 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
   let last = "", lastGoal = null;
   return {
     // view: "ftke" atau huruf blok
-    show(view, goal) {
+    // move: arah pertukaran apabila datang dari blok lain ("next", "prev") atau dari pelan blok yang sama ("in").
+    show(view, goal, move) {
       const animate = view !== last, inward = animate && last === "ftke" && over;
       cancelAnimationFrame(anim); clearTimeout(timer); el.classList.remove("landing");
       last = view; lastGoal = goal;
       if (inward) { el.classList.add("fresh"); enter(view, goal); return; }
+      const old = animate && move && pile && el.querySelector("svg:not(.ghost)");
       el.replaceChildren(); over = pile = null;
       if (view === "ftke") overview(goal, animate); else stack(view, goal, animate);
       el.classList.toggle("fresh", animate);
+      if (animate && move) swapIn(el.lastElementChild, move);
+      if (old) { el.append(old); swapOut(old, move); }
     },
     resize() { if (last) this.show(last, lastGoal); },
     // Kedudukan satu aras pada skrin sekarang: titik pelan -> piksel. Pelan 2D bermula dari situ (map-indoor.js).

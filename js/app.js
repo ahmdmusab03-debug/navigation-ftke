@@ -360,6 +360,7 @@
   }
 
   const barSpace = () => document.querySelector(".stage").style.setProperty("--bar", $("views").offsetHeight + "px");
+  let shown = ""; // paparan yang dilukis sebelum ini
   function renderStage() {
     if (!landing) outdoor.surface(); // tindakan lain membatalkan zum ke blok
     const r = state.route && !state.route.same ? state.route : null, s = r ? r.steps[state.i] : null;
@@ -408,15 +409,19 @@
     $("app").classList.toggle("inside", !r && v !== "out"); // telefon: beri lebih ruang kepada pelan
     const goal = state.to && state.to.block ? state.to : null, iso = v === "ftke" || (inBlock && !vf);
     const from = vf ? blocks.spot(v) : null; // diukur sebelum paparan blok disembunyikan
-    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from; $("plan").hidden = !vf;
+    // Dari satu blok (susunan aras atau pelan) ke susunan aras blok lain: ikut turutan huruf.
+    const [wb, wf] = shown.split("-"), move = inBlock && !vf && wb in PLAN_OF && shown !== v ? (wb === vb ? "in" : vb > wb ? "next" : "prev") : null;
+    shown = v;
+    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from; $("plan").hidden = !vf && !(move && wf);
     const known = vf && FLOORS[planOf(v)].source === "plan", badge = $("badge");
     badge.hidden = v === "out";
     badge.className = "badge" + (known ? " ok" : "");
     badge.textContent = v === "ftke" ? t("chooseBlock") : !vf ? t("chooseFloor") : t(known ? "official" : "schematic");
     barSpace(); // peta mengukur bar dan nota, jadi kedua-duanya mesti siap dahulu
     if (v === "out") { outdoor.refresh(); if (showStep) outdoor.showStep(s); }
-    else if (iso) blocks.show(v, goal);
+    else if (iso) blocks.show(v, goal, move);
     else indoor.show(planOf(v), vb, showStep ? s : null, goal, from);
+    if (!vf) indoor.leave(wf ? move : null);
     if (!iso) blocks.leave(from ? from.floor : null);
   }
   function render() {

@@ -341,13 +341,12 @@ h1 img { height: 50px; width: auto; }
 @keyframes ping { to { transform: scale(2.2); opacity: 0; } }
 #plan .me { fill: var(--sign); stroke: var(--ink); stroke-width: 7; }
 
-#plan svg.up { animation: fromTop .45s cubic-bezier(.2, .8, .2, 1); }
-#plan svg.down { animation: fromBottom .45s cubic-bezier(.2, .8, .2, 1); }
-#plan svg.in { animation: fade .3s; }
+#plan .ghost { position: absolute; inset: 0; pointer-events: none; }
+#blocks .ghost { pointer-events: none; }
+#plan.leaving { pointer-events: none; }
+#plan.leaving .zoom { visibility: hidden; }
 #plan svg.land { transform-origin: 0 0; }
 #plan svg.land .lbl { animation: fade .3s 1s backwards; }
-@keyframes fromTop { from { transform: translateY(-45%); opacity: 0; } }
-@keyframes fromBottom { from { transform: translateY(45%); opacity: 0; } }
 #plan .goal path { animation: glow 1.5s ease-in-out infinite alternate; }
 @keyframes glow { to { fill: #ffc79c; } }
 

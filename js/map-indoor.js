@@ -20,12 +20,27 @@ window.askPlace = function (p, name, note, t, choose) {
   });
   return d;
 };
+// Tukar aras atau blok: lukisan lama keluar dahulu, kemudian yang baharu masuk dari arah bertentangan.
+window.SWAP = {
+  up: ["perspective(1400px) translateY(-32%) rotateX(38deg)", "perspective(1400px) translateY(32%) rotateX(38deg)"],
+  down: ["perspective(1400px) translateY(32%) rotateX(38deg)", "perspective(1400px) translateY(-32%) rotateX(38deg)"],
+  next: ["translateX(45%)", "translateX(-45%)"],
+  prev: ["translateX(-45%)", "translateX(45%)"],
+  in: ["scale(.92)", "scale(.92)"],
+};
+window.swapIn = (svg, move) => svg.animate([{ transform: SWAP[move][0], opacity: 0 }, { transform: "none", opacity: 1 }], { delay: 180, duration: 480, fill: "backwards", easing: "cubic-bezier(.2, .8, .2, 1)" });
+window.swapOut = (svg, move) => {
+  svg.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) a.finish(); }); // garisan laluan bergerak tanpa henti
+  svg.setAttribute("class", "ghost"); svg.setAttribute("aria-hidden", "true");
+  svg.animate([{ transform: "none", opacity: 1 }, { transform: SWAP[move][1], opacity: 0 }], { duration: 260, fill: "forwards", easing: "ease-in" });
+  setTimeout(() => svg.remove(), 260);
+};
 window.IndoorMap = function (el, { onPick, nameOf, t }) {
   const s = svgEl, path = p => "M" + p.map(q => q.join(" ")).join("L") + "Z";
   // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
   const EN = { OKU: "\u267f\ufe0e", FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
   const small = n => nameOf({ bm: n, en: EN[n] || n });
-  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {};
+  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0;
 
   const zoom = document.createElement("div");
   zoom.className = "zoom";
@@ -166,18 +181,30 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
   return {
     resize() { if (refit) refit(); },
     ask,
+    // move: pelan keluar ke arah itu sementara susunan blok masuk; tanpa move, ia dibersihkan terus.
+    leave(move) {
+      cancelAnimationFrame(frame); clearTimeout(timer); close();
+      last = "";
+      const clear = () => { el.hidden = true; el.classList.remove("leaving"); el.replaceChildren(zoom); };
+      if (!move || !svg || !svg.isConnected) return clear();
+      el.classList.add("leaving");
+      swapOut(svg, move);
+      timer = setTimeout(clear, 260);
+    },
     // floorId: "DE-3"; block: blok yang difokus; step: langkah semasa atau null; goal: destinasi atau null
     show(floorId, block, step, goal, from) {
       const f = FLOORS[floorId];
       cancelAnimationFrame(frame);
-      const oldBox = box;
+      clearTimeout(timer); el.classList.remove("leaving");
+      const oldBox = box, old = last && svg && svg.isConnected ? svg : null;
       close(); spots = {};
       el.replaceChildren(zoom);
       zoom.querySelectorAll("button").forEach(b => { b.setAttribute("aria-label", t(b.dataset.k)); b.title = t(b.dataset.k); });
       // Aras baharu masuk dari atas atau bawah, ikut arah pergerakan.
-      const [b0, f0] = last.split("-"), move = from ? "land" : b0 !== f.building ? "in" : f.floor > f0 ? "up" : f.floor < f0 ? "down" : "";
+      const [b0, f0] = last.split("-"), order = Object.keys(BUILDINGS);
+      const move = from ? "land" : !b0 ? "in" : b0 !== f.building ? (order.indexOf(f.building) > order.indexOf(b0) ? "next" : "prev") : f.floor > f0 ? "up" : f.floor < f0 ? "down" : "";
       last = floorId;
-      svg = s("svg", { class: move, role: "group", "aria-label": `${t("block")} ${f.building.split("").join(", ")}, ${t("floor", f.floor)}` });
+      svg = s("svg", { class: from ? "land" : "", role: "group", "aria-label": `${t("block")} ${f.building.split("").join(", ")}, ${t("floor", f.floor)}` });
       el.prepend(svg);
       labels = [];
       for (const b in f.outlines) s("path", { class: "slab", d: path(f.outlines[b]), style: `--b:${BLOCK_COLORS[b]}` }, svg);
@@ -292,6 +319,10 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       const now = [floorId, block, step ? step.path.join() : "", goal ? goal.id : ""].join("|");
       if (now === key && oldBox) apply(); else refit();
       key = now;
+      if (!from && move) {
+        swapIn(svg, move);
+        if (old) { el.append(old); swapOut(old, move); }
+      }
       if (from) { // aras yang ditekan rebah daripada pandangan 3D menjadi pelan ini
         const { A, B, O } = from, k = el.clientWidth / box.w, m = [A[0] / k, A[1] / k, B[0] / k, B[1] / k, O[0] + box.x * A[0] + box.y * B[0], O[1] + box.x * A[1] + box.y * B[1]];
         svg.animate([{ transform: `matrix(${m})`, opacity: 0 }, { opacity: 1, offset: 0.03 }, { transform: "matrix(1,0,0,1,0,0)", opacity: 1 }], { delay: LAND_MS, fill: "backwards", duration: 850, easing: "cubic-bezier(.45, 0, .15, 1)" });
