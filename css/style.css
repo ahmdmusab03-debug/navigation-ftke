@@ -132,7 +132,7 @@ h1 img { height: 50px; width: auto; }
 .views div { display: flex; gap: 4px; }
 .views button { border: 1px solid #8b95a1; background: #fff; border-radius: 4px; min-width: 38px; padding: 6px 11px; font: 600 15px/1.2 var(--display); }
 .views button[aria-pressed="true"] { background: var(--ink); color: var(--sign); border-color: var(--ink); }
-.canvas { position: relative; flex: 1; min-height: 0; background: var(--ground); }
+.canvas { position: relative; flex: 1; min-height: 0; background: var(--ground); overflow: hidden; }
 #map, #plan, #blocks { position: absolute; inset: 0; }
 #map:focus-visible { outline-offset: -3px; }
 #map { background: var(--ground); font: inherit; z-index: 0; }
@@ -298,7 +298,19 @@ h1 img { height: 50px; width: auto; }
 .bld { filter: drop-shadow(0 3px 0 #9db5a4); }
 .ftke-b { filter: drop-shadow(0 5px 0 #16245c); }
 .bld.leaflet-interactive { transition: fill .15s; }
-.bld.leaflet-interactive:hover { fill: #dfe8fd; }
+.bld.leaflet-interactive:not(.ftke-b):hover { fill: #dfe8fd; }
+.ftke-b.leaflet-interactive:hover { filter: drop-shadow(0 5px 0 var(--route)); }
+/* Zum masuk ke blok yang ditekan, kemudian peta memudar di atas paparan aras. */
+.ftke-b { transition: opacity .35s; }
+.diving { pointer-events: none; }
+.diving .leaflet-zoom-animated { will-change: auto; } /* dilukis semula setiap bingkai, jadi tidak kabur */
+.diving .bld { stroke-width: calc(1px * var(--k, 1)); filter: drop-shadow(0 calc(3px * var(--k, 1)) 0 #9db5a4); }
+.diving .ftke-b { stroke-width: calc(2px * var(--k, 1)); filter: drop-shadow(0 calc(5px * var(--k, 1)) 0 #16245c); }
+.diving .leaflet-overlay-pane canvas, .diving .leaflet-overlay-pane path:not(.bld) { opacity: 0; transition: opacity .3s; }
+.diving .ftke-b:not(.target) { opacity: .3; }
+.diving .leaflet-tooltip, .diving .lm, .diving .leaflet-control-container { opacity: 0 !important; transition: opacity .25s; }
+#map.leaving { display: block !important; z-index: 5; animation: dive .48s ease-in forwards; }
+@keyframes dive { to { opacity: 0; transform: scale(1.25); } }
 .intro .bld { transform-box: fill-box; transform-origin: 50% 100%; animation: rise .55s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 @keyframes rise { from { transform: translateY(14px) scale(.3); opacity: 0; } }
 .intro .lm { animation: fade .5s 1.6s backwards; }

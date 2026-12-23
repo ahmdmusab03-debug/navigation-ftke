@@ -167,7 +167,14 @@
   // ---------- Peta ----------
   const pick = (which, p) => set(which, p);
   const look = v => { stop(); state.view = v; renderStage(); };
-  const outdoor = OutdoorMap($("map"), { onPick: pick, onBlock: look, nameOf, t });
+  // Blok ditekan pada peta: zum masuk dahulu, kemudian tunjuk setiap aras.
+  let landing = false;
+  function dive(b) {
+    if (motionOff()) return look(b);
+    stop();
+    outdoor.dive(b, () => { landing = true; look(b); landing = false; });
+  }
+  const outdoor = OutdoorMap($("map"), { onPick: pick, onBlock: dive, nameOf, t });
   const blocks = BlocksMap($("blocks"), { onView: look, nameOf, t });
   const indoor = IndoorMap($("plan"), { onPick: pick, nameOf, t });
 
@@ -340,6 +347,7 @@
 
   const barSpace = () => document.querySelector(".stage").style.setProperty("--bar", $("views").offsetHeight + "px");
   function renderStage() {
+    if (!landing) outdoor.surface(); // tindakan lain membatalkan zum ke blok
     const r = state.route && !state.route.same ? state.route : null, s = r ? r.steps[state.i] : null;
     const showStep = s && planOf(s.view) === planOf(state.view);
     // Tab: kampus, blok, aras

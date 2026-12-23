@@ -58,8 +58,9 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
     }
   });
 
+  const blocks = {};
   for (const b in BLOCK_SHAPES)
-    L.polygon(BLOCK_SHAPES[b].map(r => [r]), { color: "#16245c", weight: 2, className: "bld ftke-b", fillColor: BLOCK_COLORS[b], fillOpacity: 1 }).addTo(map)
+    blocks[b] = L.polygon(BLOCK_SHAPES[b].map(r => [r]), { color: "#16245c", weight: 2, className: "bld ftke-b", fillColor: BLOCK_COLORS[b], fillOpacity: 1 }).addTo(map)
       .bindTooltip(b, { permanent: true, direction: "center", className: "lm letter" }).on("click", () => onBlock(b));
   L.marker([Math.max(...BLOCK_SHAPES.F.flat().map(p => p[0])) + 0.00012, 102.32], { interactive: false, keyboard: false, icon: L.divIcon({ className: "lm ftke first", html: "FTKE", iconSize: [60, 18] }) }).addTo(map);
 
@@ -118,11 +119,40 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   }
   const home = () => map.fitBounds(L.latLngBounds(LANDMARKS.map(l => l.ring[0])), { paddingTopLeft: [10, topSpace()], paddingBottomRight: [10, 10], animate: false });
   home(); far();
+  const look = () => ({ center: map.getCenter(), zoom: map.getZoom() });
+
+  // Zum masuk ke satu blok, kemudian peta memudar di atas paparan aras. done() dipanggil apabila kamera sampai.
+  let trip = null;
+  // Semasa terbang, Leaflet hanya membesarkan lukisan lama. --k mengecilkan garisan semula supaya tidak jadi tebal.
+  const thin = k => el.style.setProperty("--k", k);
+  map.on("zoom", () => { if (trip) thin(2 ** (trip.from.zoom - map.getZoom())); }).on("moveend", () => thin(1));
+  function dive(b, done) {
+    if (trip) return;
+    const shape = blocks[b].getElement();
+    trip = { from: look(), shape };
+    el.classList.add("diving"); shape.classList.add("target");
+    map.flyToBounds(blocks[b].getBounds(), { paddingTopLeft: [40, topSpace() + 30], paddingBottomRight: [40, 40], maxZoom: 20, duration: 0.75 });
+    trip.timer = setTimeout(() => {
+      el.classList.add("leaving");
+      done();
+      trip.timer = setTimeout(surface, 480);
+    }, 800);
+  }
+  // Tamatkan zum pada bila-bila masa dan pulangkan peta ke kedudukan sebelum blok ditekan.
+  function surface() {
+    if (!trip) return;
+    const { from, shape, timer } = trip;
+    trip = null;
+    clearTimeout(timer);
+    el.classList.remove("diving", "leaving"); shape.classList.remove("target");
+    map.setView(from.center, from.zoom, { animate: false });
+  }
 
   return {
     refresh() { map.invalidateSize({ animate: false }); labels.forEach(([s, l]) => s.setTooltipContent(nameOf(l))); },
     home,
-    getView: () => ({ center: map.getCenter(), zoom: map.getZoom() }),
+    dive, surface,
+    getView: () => (trip ? trip.from : look()),
     setView: v => map.setView(v.center, v.zoom, { animate: false }),
     // Pembukaan: laluan sebenar dari beberapa tempat terlukis ke FTKE, kemudian kamera mendekat.
     // Memulangkan fungsi untuk menamatkannya.
