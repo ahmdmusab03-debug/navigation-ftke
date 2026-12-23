@@ -277,6 +277,7 @@
     const url = q.toString() ? "#" + q : location.pathname + location.search;
     if (has && push && !(history.state && history.state.route)) history.pushState({ route: true }, "", url);
     else history.replaceState(history.state, "", url);
+    if (has && push) arm(); // Dari dan Ke baru dipilih: laluan terus bermain
     render();
   }
 
@@ -362,16 +363,20 @@
   // ---------- Paparan ----------
   let timer = 0;
   function stop() { clearTimeout(timer); timer = 0; if (homeward) clearTimeout(homeward.timer); homeward = null; }
-  function play() {
-    const n = state.route.steps.length;
-    stop();
-    if (state.i === n - 1) state.i = 0;
-    const tick = () => {
-      timer = state.i < n - 1 ? setTimeout(() => { state.i++; tick(); }, STEP_MS + 1400) : 0;
+  // Jadualkan langkah seterusnya; berhenti sendiri pada langkah akhir.
+  function arm() {
+    timer = state.i < state.route.steps.length - 1 ? setTimeout(() => {
+      state.i++; arm();
       state.view = state.route.steps[state.i].view;
       renderStage();
-    };
-    tick();
+    }, STEP_MS + 1400) : 0;
+  }
+  function play() {
+    stop();
+    if (state.i === state.route.steps.length - 1) state.i = 0;
+    arm();
+    state.view = state.route.steps[state.i].view;
+    renderStage();
   }
   function go(i) {
     stop();
