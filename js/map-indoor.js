@@ -76,11 +76,14 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
   el.addEventListener("click", e => { if (!e.target.closest(".ask, .room:not(.blank), .area, .zoom")) close(); });
   el.addEventListener("keydown", e => { if (e.key === "Escape" && bubble) { e.stopPropagation(); close(); } });
   function fit([x0, y0, x1, y1], min) {
-    const W = el.clientWidth || 800, full = el.clientHeight || 500, top = Math.min(topSpace(), full / 2), H = full - top;
+    const full = el.clientHeight || 500, wide = el.clientWidth || 800, top = Math.min(topSpace(), full / 2);
+    // Ruang untuk butang zum supaya tiada bilik tertutup: di bawah jika butang melintang (telefon), di kanan jika menegak.
+    const flat = zoom.offsetWidth > zoom.offsetHeight, foot = flat ? zoom.offsetHeight + 16 : 0, side = flat ? 0 : zoom.offsetWidth + 16;
+    const W = wide - side, H = Math.max(full - top - foot, 80);
     let w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * 0.5);
     if (w / h > W / H) h = w * H / W; else w = h * W / H;
-    const u = w / W; // unit bagi setiap piksel; pelan dipusatkan di bawah bar terapung
-    box = { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2 - top * u, w, h: full * u };
+    const u = w / W; // unit bagi setiap piksel; pelan dipusatkan dalam ruang yang tidak tertutup
+    box = { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2 - top * u, w: wide * u, h: full * u };
     apply();
   }
   function scale(k, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
@@ -254,7 +257,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         s("path", { d: `M${n.x - 6} ${n.y}H${n.x + 6}M${n.x} ${n.y - 6}L${n.x + 6} ${n.y}L${n.x} ${n.y + 6}` }, g);
         s("title", {}, g, t("entrance"));
       });
-      let focus = grow(bounds(f.outlines[block] || Object.values(f.outlines)[0]), 25), min = 300;
+      let focus = grow(bounds(Object.values(f.outlines).flat()), 25), min = 300; // seluruh aras, termasuk blok yang bersambung
       if (step) {
         const pts = step.path.map(id => { const { x, y, type } = Router.graph.get(id); return { x, y, type }; });
         // Bilik: berhenti sejurus selepas pintu supaya nama bilik tidak tertutup.

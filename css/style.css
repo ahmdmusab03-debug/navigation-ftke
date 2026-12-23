@@ -293,6 +293,7 @@ h1 img { height: 50px; width: auto; }
   .views button { padding: 8px; min-width: 34px; font-size: 14px; }
   .views .letters button { min-width: 31px; }
   .views .letters span { display: none; }
+  .zoom { grid-auto-flow: column; }
   .badge { top: calc(var(--bar, 0px) + 14px); left: 8px; right: 8px; }
   .folded .panel { flex: none; }
   .folded .directory, .folded .avoid { display: none; }
