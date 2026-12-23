@@ -31,13 +31,14 @@
     way("T3", "stairs", "D", 800, 398, 948, 485, [[800, 465]]),
   ];
   const south = () => way("T4", "stairs", "D", 720, 872, 800, 1000, [[760, 872]]);
-  const lift = (y0, y1) => way("L1", "lift", "D", 858, y0, 950, y1, [[858, (y0 + y1) / 2]]);
+  // Lif menegak: kedudukannya mesti sama pada setiap aras, walaupun setiap foto memberi bacaan yang sedikit berbeza.
+  const LIFT = [740, 804], lift = () => way("L1", "lift", "D", 858, LIFT[0], 950, LIFT[1], [[858, 772]]);
   const E_HALL = [[20, 366], [1480, 366]];
   const stores = (x0, x1, x2, y) => [R("E", null, x0, 0, x1, y), R("E", null, x1, 0, x2, y), R("E", null, x0, y, x1, 336), R("E", null, x1, y, x2, 336)];
 
   plans["DE-1"] = {
-    outlines: { E: E_OUT, D: dOut(680, 744) },
-    halls: [E_HALL, [[737, 366], [737, -18]], [[752, 366], [752, 860]], [[737, -18], [1184, -18]], [[752, 578], [650, 578], [650, 784]], [[800, 712], [752, 712]], [[752, 860], [810, 860], [810, 1015]]],
+    outlines: { E: E_OUT, D: dOut(...LIFT) },
+    halls: [E_HALL, [[737, 366], [737, -18]], [[752, 366], [752, 860]], [[737, -18], [1184, -18]], [[752, 578], [650, 578], [650, 784]], [[800, 772], [752, 772]], [[752, 860], [810, 860], [810, 1015]]],
     rooms: [
       R("E", "ME1", 80, 0, 277, 336, [[108, 336], [250, 336]]), ...stores(277, 332, 388, 160),
       R("E", "ME2", 388, 0, 580, 336, [[428, 336], [546, 336]]), R("E", "BK3", 580, 0, 690, 336, [[690, 90], [690, 270]]),
@@ -53,7 +54,7 @@
     ],
     // Ruang terbuka di hadapan makmal PV
     walls: [[[720, 552], [720, 814]], [[388, 552], [388, 626]], [[585, 814], [720, 814]]], gaps: [[720, 578], [720, 724]],
-    ways: [...eWays(), south(), lift(680, 744)],
+    ways: [...eWays(), south(), lift()],
     exits: [
       { id: "W", b: "E", at: [0, 366], node: 825 },
       { id: "N", b: "E", at: [737, -30], node: 844, stairs: true },
@@ -63,7 +64,7 @@
   };
 
   plans["DE-2"] = {
-    outlines: { E: E_OUT, D: dOut(748, 808) },
+    outlines: { E: E_OUT, D: dOut(...LIFT) },
     halls: [E_HALL, [[752, 366], [752, 136]], [[752, 366], [752, 865]], [[752, 136], [800, 136]]],
     rooms: [
       P("E", "MP2", [[80, 0], [160, 0], [160, 55], [314, 55], [314, 336], [80, 336]], [[110, 336], [238, 336]]), R("E", null, 160, 0, 314, 55, [[180, 55], [288, 55]]),
@@ -77,11 +78,11 @@
       R("D", null, 388, 475, 490, 553, [462, 553]), R("D", null, 490, 475, 630, 553, [544, 553]), R("D", null, 630, 475, 720, 553, [720, 535], "COMRAC"),
       R("D", "PAP", 388, 553, 720, 612, [720, 580]), R("D", "XINYI", 388, 612, 720, 691, [720, 658]), R("D", "CIA", 388, 691, 720, 1045, [720, 844]),
     ],
-    ways: [...eWays(), south(), lift(748, 808)], exits: [],
+    ways: [...eWays(), south(), lift()], exits: [],
   };
 
   plans["DE-3"] = {
-    outlines: { E: E_OUT, D: dOut(736, 800) },
+    outlines: { E: E_OUT, D: dOut(...LIFT) },
     halls: [E_HALL, [[752, 366], [752, 136]], [[752, 366], [752, 860]], [[752, 136], [805, 136]]],
     rooms: [
       R("E", "ME21", 80, 0, 277, 336, [[114, 336], [240, 336]]), ...stores(277, 332, 388, 140),
@@ -95,7 +96,7 @@
       R("D", null, 388, 616, 540, 670, [520, 670]), R("D", null, 540, 616, 720, 670, [582, 670]),
       R("D", "ME7", 388, 670, 720, 1045, [[720, 708], [720, 842]]),
     ],
-    ways: [...eWays(), south(), lift(736, 800)], exits: [],
+    ways: [...eWays(), south(), lift()], exits: [],
   };
 
   plans["DE-4"] = {
@@ -220,7 +221,6 @@
 
   // ---------- Blok F ----------
   // Aras 1 mengelilingi gelanggang; Aras 2-4 hanya di bahagian selatan. Skala dipadankan dengan lebar bangunan di OSM.
-  // Setiap foto dilukis pada nisbah berbeza, jadi tangga antara aras sejajar secara anggaran sahaja.
   const elec = (x0, x1, y, door) => ({ ...P("F", null, [[x0, 28], [x1, 28], [x1, y], [x1 - 58, y], [x1 - 58, 160], [x0, 160]], [door, 160], "ELEC"), at: [x0 + 32, 96] });
   const fWays = (a, b, c, d, y, da, db) => [way("T1", "stairs", "F", a, -12, b, y, [[da, y]]), way("T2", "stairs", "F", c, -12, d, y, [[db, y]])];
 
@@ -294,6 +294,17 @@
     ways: [way("T1", "stairs", "F", 369, 0, 468, 165, [[433, 165]]), way("T2", "stairs", "F", 927, 0, 1016, 165, [[957, 165]])],
     exits: [],
   };
+
+  // Tangga Blok F juga menegak. Teras (dua tangga dan bilik di antaranya) setiap aras diselaraskan dengan Aras 3; bilik lain tidak berubah.
+  const CORE = [357, 460, 913, 1007];
+  for (const id of ["F-1", "F-2", "F-4"]) {
+    const p = plans[id], [t1, t2] = p.ways.map(w => w.r), from = [t1[0], t1[2], t2[0], t2[2]], top = t1[1];
+    const X = x => { const i = x <= from[1] ? 0 : x <= from[2] ? 1 : 2; return CORE[i] + (x - from[i]) * (CORE[i + 1] - CORE[i]) / (from[i + 1] - from[i]); };
+    const move = q => (q[0] >= from[0] && q[0] <= from[3] && q[1] >= top && q[1] <= 165 ? [X(q[0]), q[1] === top ? -12 : q[1]] : q);
+    p.outlines.F = p.outlines.F.map(move);
+    p.rooms.forEach(r => { r.p = r.p.map(move); r.d = r.d.map(move); if (r.at) r.at = move(r.at); });
+    p.ways.forEach(w => { w.r = [...move([w.r[0], w.r[1]]), ...move([w.r[2], w.r[3]])]; w.d = w.d.map(move); });
+  }
 
   const SIZE = { DE: [1500, 1045, 0.065], ABC: [1380, 1082, 0.0606], F: [1566, 675, 0.06] };
   for (const id in plans) {
