@@ -331,6 +331,9 @@ h1 img { height: 50px; width: auto; }
 .diving .leaflet-tooltip, .diving .lm, .diving .leaflet-control-container { opacity: 0 !important; transition: opacity .25s; }
 #map.leaving { display: block !important; z-index: 5; animation: dive .48s ease-in forwards; }
 @keyframes dive { to { opacity: 0; transform: scale(1.25); } }
+#map.arriving { z-index: 5; animation: fade .24s ease-out; }
+#map.arriving .leaflet-tooltip, #map.arriving .lm, #map.arriving .leaflet-control-container, #map.arriving .leaflet-overlay-pane canvas, #map.arriving path { transition: none; }
+#map.settled .leaflet-tooltip, #map.settled .lm, #map.settled .leaflet-control-container, #map.settled .leaflet-overlay-pane canvas { animation: fade .4s; }
 .intro .bld { transform-box: fill-box; transform-origin: 50% 100%; animation: rise .55s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 @keyframes rise { from { transform: translateY(14px) scale(.3); opacity: 0; } }
 .intro .lm { animation: fade .5s 1.6s backwards; }

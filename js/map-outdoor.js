@@ -113,6 +113,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   map.on("zoom", () => { if (trip) thin(2 ** (trip.from.zoom - map.getZoom())); }).on("moveend", () => thin(1));
   function dive(b, done) {
     if (trip) return;
+    settle();
     const chosen = b === "ftke" ? Object.values(blocks) : [blocks[b]], shapes = chosen.map(p => p.getElement());
     trip = { from: look(), shapes };
     el.classList.add("diving"); shapes.forEach(s => s.classList.add("target"));
@@ -123,8 +124,40 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
       trip.timer = setTimeout(surface, 480);
     }, 800);
   }
+  // Zum keluar dari FTKE. Peta sudah berada pada kedudukan akhir; hanya lukisannya dibesarkan, kemudian mengecil ke saiz sebenar.
+  let rise = null;
+  const pane = map.getPane("mapPane").style;
+  const aim = on => Object.values(blocks).forEach(p => p.getElement().classList.toggle("target", on));
+  function ascend() {
+    const box = L.featureGroup(Object.values(blocks)).getBounds(), a = map.latLngToContainerPoint(box.getNorthWest()), b = map.latLngToContainerPoint(box.getSouthEast());
+    const { x: W, y: H } = map.getSize(), top = topSpace() + 30, S = Math.max(1, Math.min((W - 80) / (b.x - a.x), (H - top - 40) / (b.y - a.y)));
+    const to = [W / 2 - S * (a.x + b.x) / 2, (top + H - 40) / 2 - S * (a.y + b.y) / 2]; // FTKE memenuhi skrin
+    el.classList.add("diving", "arriving"); aim(true);
+    pane.transformOrigin = "0 0";
+    // Skala berubah pada kadar sama rata bagi mata: S^(1-k). Anjakan mengikutnya supaya FTKE tidak tersasar.
+    const draw = k => { const s = S ** (1 - k), f = S > 1 ? (s - 1) / (S - 1) : 1 - k; pane.translate = `${to[0] * f}px ${to[1] * f}px`; pane.scale = s; thin(1 / s); };
+    draw(0);
+    let t0 = 0;
+    rise = {};
+    const tick = now => {
+      t0 = t0 || now + 200; // tunggu peta muncul
+      const k = Math.max(0, Math.min(1, (now - t0) / 850));
+      draw(k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
+      if (k < 1) rise.frame = requestAnimationFrame(tick);
+      else { settle(); el.classList.add("settled"); rise = { timer: setTimeout(settle, 400) }; }
+    };
+    rise.frame = requestAnimationFrame(tick);
+  }
+  function settle() {
+    if (!rise) return;
+    cancelAnimationFrame(rise.frame); clearTimeout(rise.timer);
+    rise = null;
+    pane.translate = pane.scale = pane.transformOrigin = ""; thin(1);
+    el.classList.remove("diving", "arriving", "settled"); aim(false);
+  }
   // Tamatkan zum pada bila-bila masa dan pulangkan peta ke kedudukan sebelum blok ditekan.
   function surface() {
+    settle();
     if (!trip) return;
     const { from, shapes, timer } = trip;
     trip = null;
@@ -146,7 +179,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
       }
     },
     home,
-    dive, surface,
+    dive, surface, ascend,
     getView: () => (trip ? trip.from : look()),
     setView: v => map.setView(v.center, v.zoom, { animate: false }),
     // Pembukaan: laluan sebenar dari beberapa tempat terlukis ke FTKE, kemudian kamera mendekat.

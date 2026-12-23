@@ -190,12 +190,25 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
     resize() { if (refit) refit(); },
     ask,
     // move: pelan keluar ke arah itu sementara susunan blok masuk; tanpa move, ia dibersihkan terus.
-    leave(move) {
+    // spot: kedudukan aras ini dalam susunan blok (blocks.spot); pelan rebah ke situ.
+    leave(move, spot) {
       cancelAnimationFrame(frame); clearTimeout(timer); close();
       last = "";
       const clear = () => { el.hidden = true; el.classList.remove("leaving"); el.replaceChildren(zoom); };
       if (!move || !svg || !svg.isConnected) return clear();
       el.classList.add("leaving");
+      if (spot) {
+        const W = el.clientWidth;
+        if (Math.abs(box.w / box.h / (W / el.clientHeight) - 1) > 0.01) refit();
+        const { A, B, O } = spot, k = W / box.w, m = [A[0] / k, A[1] / k, B[0] / k, B[1] / k, O[0] + box.x * A[0] + box.y * B[0], O[1] + box.x * A[1] + box.y * B[1]];
+        svg.getAnimations().forEach(a => a.cancel());
+        svg.setAttribute("class", "ghost"); svg.style.transformOrigin = "0 0";
+        labels.forEach(l => l.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
+        svg.animate([{ transform: "matrix(1,0,0,1,0,0)" }, { transform: `matrix(${m})` }], { duration: FOLD_MS, fill: "forwards", easing: "cubic-bezier(.45, 0, .25, 1)" });
+        svg.animate([{ opacity: 1 }, { opacity: 0 }], { delay: FOLD_MS * 0.82, duration: 170, fill: "forwards" });
+        timer = setTimeout(clear, FOLD_MS * 0.82 + 170);
+        return;
+      }
       swapOut(svg, move);
       timer = setTimeout(clear, 260);
     },

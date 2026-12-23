@@ -179,7 +179,20 @@
     outdoor.dive(b, () => { landing = true; look(b); landing = false; });
   }
   // Kampus -> FTKE -> blok -> aras: setiap langkah zum masuk ke langkah seterusnya.
+  // Arah balik melalui langkah yang sama: aras -> blok -> FTKE -> kampus. Tekan sekali lagi untuk terus sampai.
+  let homeward = null, rising = false;
+  function goBack(list) {
+    const to = list[0], rest = list.slice(1);
+    if (to === "out") { rising = true; look("out"); rising = false; outdoor.ascend(); } else look(to);
+    if (rest.length) homeward = { to: rest[rest.length - 1], timer: setTimeout(() => goBack(rest), to === "ftke" ? 1350 : 1000) };
+  }
   function travel(v) {
+    const [b, f] = state.view.split("-");
+    if (homeward && homeward.to === v) return look(v);
+    if (!(state.route && !state.route.same) && state.view !== "out") {
+      if (v === "out") return goBack(b === "ftke" ? ["out"] : f ? [b, "ftke", "out"] : ["ftke", "out"]);
+      if (v === "ftke" && f) return goBack([b, "ftke"]);
+    }
     if (state.view === "out" && v !== "out" && !v.includes("-")) dive(v); else look(v);
   }
   const outdoor = OutdoorMap($("map"), { onPick: pick, onBlock: dive, nameOf, t });
@@ -225,6 +238,7 @@
     else restore();
   }
   function restore() {
+    stop();
     if (after) { state.from = after.from; state.to = after.to; after = null; update(false); }
     else fromHash();
     if (state.to) return;
@@ -334,7 +348,7 @@
 
   // ---------- Paparan ----------
   let timer = 0;
-  function stop() { clearTimeout(timer); timer = 0; }
+  function stop() { clearTimeout(timer); timer = 0; if (homeward) clearTimeout(homeward.timer); homeward = null; }
   function play() {
     const n = state.route.steps.length;
     stop();
@@ -410,19 +424,22 @@
     const goal = state.to && state.to.block ? state.to : null, iso = v === "ftke" || (inBlock && !vf);
     const from = vf ? blocks.spot(v) : null; // diukur sebelum paparan blok disembunyikan
     // Dari satu blok (susunan aras atau pelan) ke susunan aras blok lain: ikut turutan huruf.
-    const [wb, wf] = shown.split("-"), move = inBlock && !vf && wb in PLAN_OF && shown !== v ? (wb === vb ? "in" : vb > wb ? "next" : "prev") : null;
+    const was = shown, [wb, wf] = was.split("-"), fold = !vf && wf && wb === vb, move = inBlock && !vf && wb in PLAN_OF && shown !== v ? (vb > wb ? "next" : "prev") : null;
     shown = v;
-    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from; $("plan").hidden = !vf && !(move && wf);
+    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from && !rising; $("plan").hidden = !vf && !(wf && (move || fold));
     const known = vf && FLOORS[planOf(v)].source === "plan", badge = $("badge");
     badge.hidden = v === "out";
     badge.className = "badge" + (known ? " ok" : "");
     badge.textContent = v === "ftke" ? t("chooseBlock") : !vf ? t("chooseFloor") : t(known ? "official" : "schematic");
     barSpace(); // peta mengukur bar dan nota, jadi kedua-duanya mesti siap dahulu
     if (v === "out") { outdoor.refresh(); if (showStep) outdoor.showStep(s); }
-    else if (iso) blocks.show(v, goal, move);
+    else if (iso) blocks.show(v, goal, move, fold);
     else indoor.show(planOf(v), vb, showStep ? s : null, goal, from);
-    if (!vf) indoor.leave(wf ? move : null);
-    if (!iso) blocks.leave(from ? from.floor : null);
+    if (fold) { // pelan rebah semula ke tempatnya dalam susunan aras
+      const spot = blocks.spot(was);
+      indoor.leave("in", spot); blocks.gather(spot.floor);
+    } else if (!vf) indoor.leave(wf ? move : null);
+    if (!iso) blocks.leave(from ? from.floor : null, rising ? 260 : 0);
   }
   function render() {
     document.documentElement.lang = state.lang;

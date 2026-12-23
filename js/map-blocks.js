@@ -1,5 +1,6 @@
 // Paparan isometrik: semua blok FTKE terpisah, atau satu blok dengan empat aras terangkat.
 window.LAND_MS = 380; // masa untuk aras lain keluar sebelum aras yang ditekan menjadi pelan
+window.FOLD_MS = 600; // masa untuk pelan rebah semula menjadi satu aras dalam susunan
 window.BlocksMap = function (el, { onView, nameOf, t }) {
   const s = svgEl, TALL = 3.2, STEP = 4.2;
   // Anjakan setiap blok apabila terpisah (meter: timur, selatan) dan turutan lukisan dari belakang ke depan.
@@ -63,7 +64,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
 
   // ---------- Zum masuk ke satu blok, kemudian angkat setiap aras ----------
   const CLEAR = 480, ZOOM = 750, OPEN = 1000; // blok lain keluar, zum masuk, aras terangkat
-  let over = null, pile = null, anim = 0, timer = 0;
+  let over = null, pile = null, anim = 0, timer = 0, moves = [];
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   function run(ms, ease, step, done) {
     let t0 = 0;
@@ -94,6 +95,36 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
       run(OPEN, k => 1 - (1 - k) ** 3, cam, () => svg.remove());
     }), CLEAR);
   }
+
+  // ---------- Zum keluar: aras bercantum semula menjadi blok, kamera undur, kemudian blok lain kembali ----------
+  const SHUT = 450, BACK = 600, JOIN = 380;
+  const play = (g, frames, o) => moves.push(g.animate(frames, { fill: "both", easing: "cubic-bezier(.3, 0, .3, 1)", ...o }));
+  function withdraw(b, goal) {
+    const { svg: old } = pile, from = old.getAttribute("viewBox").split(" ").map(Number);
+    el.querySelectorAll("svg").forEach(x => { if (x !== old) x.remove(); });
+    old.setAttribute("class", "ghost");
+    overview(goal, false);
+    const { svg, box, blocks } = over, { off, pts, g: mine } = blocks[b], near = frame(pts, [7, 7, 7, 7]);
+    const mid = q => q.reduce((a, p) => [a[0] + p[0] / q.length, a[1] + p[1] / q.length], [0, 0]), c0 = mid(pts);
+    for (const o in blocks) if (o !== b) {
+      const c = mid(blocks[o].pts), dx = c[0] - c0[0], dy = c[1] - c0[1], far = 45 / (Math.hypot(dx, dy) || 1), [x, y] = blocks[o].off;
+      play(blocks[o].g, [{ transform: `translate(${x + dx * far}px, ${y + dy * far}px) scaleY(1)`, opacity: 0 }, { transform: `translate(${x}px, ${y}px) scaleY(1)`, opacity: 1 }], { delay: SHUT + BACK - 150, duration: JOIN, easing: "ease-out" });
+    }
+    play(mine, [{ opacity: 0 }, { opacity: 1 }], { delay: SHUT - 60, duration: 1 });
+    play(mine.querySelector(".letter"), [{ opacity: 0 }, { opacity: 1 }], { delay: SHUT + 150, duration: 300 });
+    old.querySelectorAll(".links, .level, .tag").forEach(x => play(x, [{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], { duration: 160 }));
+    old.querySelectorAll(".layer").forEach((g, i) => play(g, [{ transform: getComputedStyle(g).transform }, { transform: `translate(0px, ${-(i + 1) * STEP}px) scaleY(1.15)` }], { duration: SHUT }));
+    el.append(old); // susunan aras di atas blok sehingga ia bercantum
+    play(old, [{ opacity: 1 }, { opacity: 0 }], { delay: SHUT, duration: 200 });
+    const shift = [off[0], off[1], 0, 0], to = near.map((v, i) => v - shift[i]);
+    look(svg, near);
+    run(SHUT, k => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2), k => look(old, mix(from, to, k)), () =>
+      run(BACK, k => (k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2), k => { const c = mix(near, box, k); look(svg, c); look(old, c.map((v, i) => v - shift[i])); }, () => {
+        old.remove();
+        timer = setTimeout(settle, JOIN);
+      }));
+  }
+  const settle = () => { moves.forEach(a => a.cancel()); moves = []; };
 
   function overview(goal, animate) {
     const svg = s("svg", { role: "group", "aria-label": "FTKE" }, el), I = iso(0.46), pts = [], items = [], blocks = {};
@@ -167,7 +198,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
     const box = frame(pts, [size, size, size, size * 1.6]);
     look(svg, box);
     // whole: mula sebagai blok penuh, sama seperti dalam paparan FTKE (kecondongan 0.46 berbanding 0.4).
-    pile = { b, box, floors, lift, place: (i, p) => { const q = I(Ws[i](p)); return [q[0], q[1] - lift[i]]; } };
+    pile = { svg, b, box, floors, lift, place: (i, p) => { const q = I(Ws[i](p)); return [q[0], q[1] - lift[i]]; } };
     spread(items, animate, whole ? i => `translate(0px, ${-(i + 1) * STEP}px) scaleY(1.15)` : null);
     return { svg, box };
   }
@@ -176,11 +207,14 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
   return {
     // view: "ftke" atau huruf blok
     // move: arah pertukaran apabila datang dari blok lain ("next", "prev") atau dari pelan blok yang sama ("in").
-    show(view, goal, move) {
-      const animate = view !== last, inward = animate && last === "ftke" && over;
-      cancelAnimationFrame(anim); clearTimeout(timer); el.classList.remove("landing");
+    // fold: datang dari pelan blok ini; susunan dilukis siap, kemudian gather() menggerakkannya.
+    show(view, goal, move, fold) {
+      const animate = view !== last && !fold, inward = animate && last === "ftke" && over;
+      cancelAnimationFrame(anim); clearTimeout(timer); settle(); el.classList.remove("landing");
+      const outward = animate && view === "ftke" && pile && last === pile.b;
       last = view; lastGoal = goal;
-      if (inward) { el.classList.add("fresh"); enter(view, goal); return; }
+      if (outward) { el.classList.remove("fresh"); withdraw(pile.b, goal); pile = null; return; }
+      if (inward) { el.querySelectorAll(".ghost").forEach(x => x.remove()); el.classList.add("fresh"); enter(view, goal); return; }
       const old = animate && move && pile && el.querySelector("svg:not(.ghost)");
       el.replaceChildren(); over = pile = null;
       if (view === "ftke") overview(goal, animate); else stack(view, goal, animate);
@@ -198,11 +232,24 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
       const o = px([0, 165]), x = px([1000, 165]), y = px([0, deep]), A = [0, 1].map(j => (x[j] - o[j]) / 1000), B = [0, 1].map(j => (y[j] - o[j]) / (deep - 165));
       return { A, B, O: [0, 1].map(j => o[j] - 165 * B[j]), floor: i };
     },
+    // Pelan aras ini sedang rebah ke tempatnya; aras lain dan garisan kembali selepas ia sampai.
+    gather(floor) {
+      pile.svg.querySelectorAll(".layer").forEach((g, i) => {
+        if (i === floor) {
+          play(g, [{ opacity: 0 }, { opacity: 1 }], { delay: FOLD_MS * 0.8, duration: 1 });
+          g.querySelectorAll(".level, .tag").forEach(x => play(x, [{ opacity: 0 }, { opacity: 1 }], { delay: FOLD_MS, duration: 250 }));
+        } else play(g, [{ transform: `translate(0px, ${-pile.lift[i] + (i > floor ? -22 : 22)}px) scaleY(1)`, opacity: 0 }, { transform: `translate(0px, ${-pile.lift[i]}px) scaleY(1)`, opacity: 1 }], { delay: FOLD_MS - 80, duration: JOIN, easing: "ease-out" });
+      });
+      play(pile.svg.querySelector(".links"), [{ opacity: 0 }, { opacity: 1 }], { delay: FOLD_MS + JOIN - 80, duration: 200 });
+      timer = setTimeout(settle, FOLD_MS + JOIN + 200);
+    },
     // floor: aras yang sedang dibuka; semua aras memudar sementara pelannya mendekat.
-    leave(floor) {
-      cancelAnimationFrame(anim); clearTimeout(timer);
+    // under: kekalkan sebentar di bawah peta kampus yang sedang muncul.
+    leave(floor, under) {
+      cancelAnimationFrame(anim); clearTimeout(timer); settle();
       const clear = () => { el.hidden = true; over = pile = null; el.classList.remove("landing"); el.replaceChildren(); };
       last = "";
+      if (under && over) { timer = setTimeout(clear, under); return; }
       if (floor == null) return clear();
       // Garisan tangga dan lif hilang bersama aras lain, dan dibuang terus sebelum pelan mula bergerak (LAND_MS).
       const links = el.querySelector(".links"), seen = getComputedStyle(links).opacity;
