@@ -28,7 +28,8 @@ Contoh: `E / 2 – 21` ialah Blok E, **Aras 3**, Bilik 21.
 - **Bilik Pasca Siswazah 1 dan 2:** laman web dan papan tanda bercanggah. Website ikut papan tanda (1 di Blok E Aras 2, 2 di Blok D Aras 3).
 - **Laluan antara Blok D dan Blok C:** tidak dilukis pada pelan.
 - **Pintu masuk:** pelan menunjukkan laluan kecemasan, bukan semestinya pintu harian.
-- **Surau Staf Wanita, Bilik Tutorial Math dan Bilik Kompresor:** kedudukan tepat belum pasti.
+- **Surau Staf Wanita (Blok A, Aras 2) dan Bilik Tutorial Math (Blok C, Aras 4):** ada dalam direktori tetapi tidak dilabel pada pelan, jadi belum dimasukkan ke website.
+- **Bilik Kompresor:** pintunya menghadap ke luar pada pelan; laluan luar ke situ belum disahkan.
 - **Ruang di sebelah Bengkel Diploma (Blok F Aras 1):** tiada label. Pelan menunjukkan makmal CERIA dimasuki melalui ruang ini.
 - **Lif Blok D:** pelan Aras 1 melukisnya di tempat yang sedikit berbeza daripada Aras 2 dan 3.
 

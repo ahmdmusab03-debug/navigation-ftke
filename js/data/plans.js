@@ -182,7 +182,6 @@
       P("C", null, [[1124, 1002], [1160, 1022], [1112, 1058], [1040, 1058]]),
       ...aNorth(), R("A", "BSS", 1208, 228, 1380, 410, [[1208, 266], [1208, 374]]), ...aSouthW(up4), ...aSouthE(),
       { b: "C", k: "ADMIN", p: null, at: [1085, 762], d: [] },
-      { b: "A", k: "SSW", p: null, at: [1180, 420], d: [] }, // tidak dilabel pada pelan: laluan tamat di koridor
     ],
     ways: upWays([[836, 794]]), walls: [[[882, 758], [882, 860]], [[836, 860], [882, 860]]], gaps: [[882, 814]], exits: [],
   };
@@ -215,7 +214,6 @@
       P("C", "PS", [[836, 714], [862, 714], [952, 670], [1048, 670], [1048, 730], [932, 782], [878, 768], [878, 744], [836, 744]], [1048, 698]),
       R("C", "SSL", 1116, 664, 1208, 742, [1180, 664]), ...wcC(),
       ...aNorth(), R("A", null, 1247, 228, 1380, 410), ...aSouthW(up4), ...aSouthE(),
-      { b: "C", k: "BTM", p: null, at: [1015, 777], d: [] }, // tidak dilabel pada pelan: laluan tamat di koridor
     ],
     ways: upWays([[836, 794]]), exits: [],
   };

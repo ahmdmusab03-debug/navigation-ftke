@@ -37,9 +37,9 @@ check("Sambungan aras merujuk nod sebenar", Object.values(FLOORS).flatMap(f => {
   return f.edges.filter(e => !ids.has(e[0]) || !ids.has(e[1])).map(e => f.id + ":" + e);
 }));
 
-// Aras ikut papan direktori FTKE (pelan kawasan, Mei 2024)
+// Aras ikut papan direktori FTKE (pelan kawasan, Mei 2024). Surau Staf Wanita dan Bilik Tutorial Math ditinggalkan: tempatnya belum diketahui.
 const board = {
-  A: ["BK2", "BSS SSW", "BSP", ""], B: ["BK1", "BB1", "BB2", ""], C: ["AKAD PETI", "ADMIN DEKAN TD KJ", "MESY BELM BELG DIP ISO", "PS BTM SSL"],
+  A: ["BK2", "BSS", "BSP", ""], B: ["BK1", "BB1", "BB2", ""], C: ["AKAD PETI", "ADMIN DEKAN TD KJ", "MESY BELM BELG DIP ISO", "PS SSL"],
   D: ["EMD PV", "PAP CIA XINYI", "ME7 BPS2", ""],
   E: ["ME1 ME2 BK3 CLEAR SPL ME18 ME19 KOMP", "ME3 ME12 BK4 BK9 BK10 SPW MPSM BPS1 MP2", "ME11 ME16 BK5 BK11 BK12 BT6 ME20 ME21", "ME17 ME13 BK6 BK13 BK14 BT7 MP3"],
   F: ["BE25 ME24 ME4 ME9-D ME9-A ME10 ME22 ME23 BE26 ME27", "BBT", "ME5 ME6 BK15 BK16 REAT", "ME29 ME15 ME14"],

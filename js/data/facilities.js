@@ -63,7 +63,7 @@
     ["BK16", "BK16", "F", 3, null, "class", "Bilik Kuliah 16", "Lecture Room 16"],
     ["BT6", "BT6", "E", 3, null, "class", "Bilik Tutorial 6", "Tutorial Room 6"],
     ["BT7", "BT7", "E", 4, null, "class", "Bilik Tutorial 7", "Tutorial Room 7"],
-    ["BTM", null, "C", 4, null, "class", "Bilik Tutorial Math", "Maths Tutorial Room", { approx: true }],
+    // Belum dimasukkan, tempat sebenar belum diketahui: ["BTM", null, "C", 4, null, "class", "Bilik Tutorial Math", "Maths Tutorial Room", { approx: true }],
     ["BSS", null, "A", 2, null, "class", "Bilik Seminar Staf", "Staff Seminar Room"],
     ["BSP", null, "A", 3, null, "class", "Bilik Seminar Pelajar", "Student Seminar Room"],
     ["BB1", null, "B", 2, null, "class", "Bilik Bincang 1", "Discussion Room 1"],
@@ -74,7 +74,7 @@
     ["SPL", null, "E", 1, null, "surau", "Surau Pelajar Lelaki", "Male Students' Prayer Room"],
     ["SPW", null, "E", 2, null, "surau", "Surau Pelajar Wanita", "Female Students' Prayer Room"],
     ["SSL", null, "C", 4, null, "surau", "Surau Staf Lelaki", "Male Staff Prayer Room"],
-    ["SSW", null, "A", 2, null, "surau", "Surau Staf Wanita", "Female Staff Prayer Room", { approx: true }],
+    // Belum dimasukkan, tempat sebenar belum diketahui: ["SSW", null, "A", 2, null, "surau", "Surau Staf Wanita", "Female Staff Prayer Room", { approx: true }],
 
     ["AKAD", null, "C", 1, null, "office", "Bahagian Pentadbiran (Unit Akademik)", "Academic Administration Unit"],
     ["ADMIN", null, "C", 2, null, "office", "Bahagian Pentadbiran", "Administration Office"],
