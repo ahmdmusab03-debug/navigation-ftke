@@ -1,12 +1,12 @@
-/* Rupa diambil daripada papan tanda bangunan: kuning, hitam, huruf DIN. */
+/* Warna daripada logo FTKE: putih, biru gelap, oren. Huruf DIN seperti papan tanda bangunan. */
 :root {
-  --sign: #ffc61a;
-  --ink: #161b22;
-  --muted: #56606d;
-  --line: #d5dae0;
+  --sign: #ff9a4d;
+  --ink: #16245c;
+  --muted: #525d78;
+  --line: #d3dbea;
   --bg: #ffffff;
   --ground: #d9ebd6;
-  --soft: #f1f6ef;
+  --soft: #f3f6fc;
   --route: #1552e0;
   --route-soft: #dfe8fd;
   --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
@@ -23,10 +23,10 @@ button { cursor: pointer; }
 .app { height: 100dvh; display: grid; grid-template-columns: 390px minmax(0, 1fr); }
 .panel { position: relative; z-index: 7; background: #fff; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 
-.top { display: flex; align-items: center; gap: 8px; padding: 12px 18px 10px; background: var(--sign); }
+.top { display: flex; align-items: center; gap: 8px; padding: 12px 18px 10px; background: var(--bg); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 h1 { flex: 1; margin: 0; line-height: 0; }
-h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; background: #fff; }
+h1 img { height: 50px; width: auto; }
 .motion { flex: none; display: grid; place-items: center; width: 34px; height: 32px; padding: 0; border: 1.5px solid var(--ink); border-radius: 8px; background: none; }
 .motion .glyph { width: 18px; height: 18px; }
 .motion[aria-pressed="true"] { background: var(--ink); color: var(--sign); }
@@ -35,8 +35,8 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .lang button:focus-visible { outline-offset: -3px; }
 
-.search { position: relative; z-index: 2; padding: 0 18px 10px; display: grid; grid-template-columns: minmax(0, 1fr) 42px; background: var(--sign); }
-.search::before { content: ""; grid-area: 1 / 1 / 3 / 3; border-radius: 10px; background: #fff; }
+.search { position: relative; z-index: 2; padding: 0 18px 10px; display: grid; grid-template-columns: minmax(0, 1fr) 42px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.search::before { content: ""; grid-area: 1 / 1 / 3 / 3; border-radius: 10px; background: #fff; border: 1.5px solid #8b98b8; }
 .field { position: relative; grid-column: 1; grid-row: 1; display: flex; align-items: center; height: 40px; }
 .swap + .field { grid-row: 2; }
 .swap + .field input { box-shadow: 0 -1px var(--line); }
@@ -63,7 +63,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 .avoid input:checked + i { background: var(--ink); }
 .avoid input:checked + i::before { background: var(--sign); transform: translateX(13px); }
 .avoid input:focus-visible + i { outline: 3px solid var(--route); outline-offset: 2px; }
-[role="listbox"] { position: absolute; z-index: 1200; left: -1px; right: -1px; top: calc(100% + 4px); max-height: 300px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #8b95a1; border-radius: 6px; box-shadow: 0 10px 28px rgb(22 27 34 / .2); }
+[role="listbox"] { position: absolute; z-index: 1200; left: -1px; right: -1px; top: calc(100% + 4px); max-height: 300px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #8b95a1; border-radius: 6px; box-shadow: 0 10px 28px rgb(22 36 92 / .2); }
 [role="option"] { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 4px; cursor: pointer; }
 [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--route-soft); }
 .none { padding: 10px; color: var(--muted); }
@@ -128,7 +128,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 
 .stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* Terapung di atas peta. --bar: tinggi bar, ditetapkan oleh app.js supaya nota berada di bawahnya. */
-.views { position: absolute; top: 12px; left: 12px; z-index: 6; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 7px; border-radius: 8px; background: #fff; box-shadow: 0 3px 14px rgb(22 27 34 / .24); }
+.views { position: absolute; top: 12px; left: 12px; z-index: 6; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 7px; border-radius: 8px; background: #fff; box-shadow: 0 3px 14px rgb(22 36 92 / .24); }
 .views div { display: flex; gap: 4px; }
 .views button { border: 1px solid #8b95a1; background: #fff; border-radius: 4px; min-width: 38px; padding: 6px 11px; font: 600 15px/1.2 var(--display); }
 .views button[aria-pressed="true"] { background: var(--ink); color: var(--sign); border-color: var(--ink); }
@@ -137,7 +137,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 #map:focus-visible { outline-offset: -3px; }
 #map { background: var(--ground); font: inherit; z-index: 0; }
 #plan svg { width: 100%; height: 100%; display: block; }
-.badge { position: absolute; top: calc(var(--bar, 0px) + 20px); left: 12px; right: 12px; width: fit-content; max-width: 460px; margin: 0; padding: 7px 11px; background: #fff; border-left: 5px solid var(--sign); font-size: 13px; box-shadow: 0 2px 8px rgb(22 27 34 / .16); z-index: 5; }
+.badge { position: absolute; top: calc(var(--bar, 0px) + 20px); left: 12px; right: 12px; width: fit-content; max-width: 460px; margin: 0; padding: 7px 11px; background: #fff; border-left: 5px solid var(--sign); font-size: 13px; box-shadow: 0 2px 8px rgb(22 36 92 / .16); z-index: 5; }
 
 .card { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; padding: 14px 16px; border-top: 1px solid var(--line); background: #fff; }
 .pic { height: 144px; border-radius: 6px; overflow: hidden; background: var(--sign); }
@@ -196,7 +196,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 #plan .stairs { fill: var(--ink); stroke: var(--ink); stroke-width: 3; }
 #plan .stairs-line { stroke: #7d8894; stroke-width: 2.5; fill: none; }
 #plan .way-lift .stairs { fill: #3c4653; }
-#plan .way-lift.goal .stairs { fill: #a87c00; }
+#plan .way-lift.goal .stairs { fill: #b4531a; }
 #plan .exit circle { fill: #0a7a3b; stroke: #fff; stroke-width: 3; }
 #plan .exit path { stroke: #fff; stroke-width: 3; fill: none; }
 #plan .way { stroke: var(--route); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; fill: none; pointer-events: none; }
@@ -217,14 +217,14 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 #blocks .blk { cursor: pointer; }
 #blocks.fresh .blk { transition: transform .9s cubic-bezier(.2, .9, .25, 1); }
 #blocks .top { fill: #fff; stroke: var(--ink); stroke-width: .35; stroke-linejoin: round; position: static; }
-#blocks .side { fill: color-mix(in srgb, var(--b) 62%, #161b22); stroke: var(--ink); stroke-width: .2; stroke-linejoin: round; }
+#blocks .side { fill: color-mix(in srgb, var(--b) 62%, #16245c); stroke: var(--ink); stroke-width: .2; stroke-linejoin: round; }
 #blocks .side.lit { fill: var(--b); }
 #blocks .cell { fill: #eef1f3; stroke: #56606d; stroke-width: .16; }
 #blocks .cell.yard-cell { fill: var(--ground); }
 #blocks .cell.named { fill: color-mix(in srgb, var(--b) 55%, #fff); }
 #blocks .cell.stair { fill: var(--ink); }
 #blocks .cell.goal { fill: var(--sign); stroke: var(--ink); stroke-width: .5; }
-#blocks .blk:hover .top, #blocks .blk:focus-visible .top { fill: #fff6d6; }
+#blocks .blk:hover .top, #blocks .blk:focus-visible .top { fill: #ffeadb; }
 #blocks .blk:hover .cell.named { fill: var(--b); }
 #blocks .blk:focus-visible { outline: none; }
 #blocks .blk:focus-visible .top { stroke: var(--route); stroke-width: 1; }
@@ -240,7 +240,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 #blocks .links .lift { stroke: var(--route); }
 #blocks.fresh .links { animation: fade .5s 1.1s backwards; }
 /* Butang kecilkan senarai: tab di tepi sidebar; bar penuh di bawah senarai pada telefon. */
-.fold { position: absolute; left: 100%; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 24px; height: 64px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 10px 10px 0; background: #fff; box-shadow: 3px 2px 8px rgb(22 27 34 / .16); font-weight: 600; font-size: 13.5px; }
+.fold { position: absolute; left: 100%; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 24px; height: 64px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 10px 10px 0; background: #fff; box-shadow: 3px 2px 8px rgb(22 36 92 / .16); font-weight: 600; font-size: 13.5px; }
 .fold:hover { background: var(--sign); }
 .fold span { display: none; }
 .fold i { width: 9px; height: 9px; border: solid var(--ink); border-width: 0 0 2.5px 2.5px; rotate: 45deg; margin-left: 4px; }
@@ -296,7 +296,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 
 /* Bangunan timbul */
 .bld { filter: drop-shadow(0 3px 0 #9db5a4); }
-.ftke-b { filter: drop-shadow(0 5px 0 #161b22); }
+.ftke-b { filter: drop-shadow(0 5px 0 #16245c); }
 .bld.leaflet-interactive { transition: fill .15s; }
 .bld.leaflet-interactive:hover { fill: #dfe8fd; }
 .intro .bld { transform-box: fill-box; transform-origin: 50% 100%; animation: rise .55s cubic-bezier(.2, 1.3, .4, 1) backwards; }
@@ -315,7 +315,7 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 @keyframes fromTop { from { transform: translateY(-45%); opacity: 0; } }
 @keyframes fromBottom { from { transform: translateY(45%); opacity: 0; } }
 #plan .goal path { animation: glow 1.5s ease-in-out infinite alternate; }
-@keyframes glow { to { fill: #ffe07a; } }
+@keyframes glow { to { fill: #ffc79c; } }
 
 .pic svg > :not(:first-child) { animation: signin .45s cubic-bezier(.2, 1.4, .4, 1) backwards; transform-origin: 50% 60%; }
 @keyframes signin { from { opacity: 0; scale: .6; } }
@@ -336,10 +336,10 @@ h1 img { height: 50px; width: auto; padding: 4px 7px; border-radius: 8px; backgr
 /* Pembukaan */
 .opening .stage { position: fixed; inset: 0; z-index: 2000; background: var(--ground); cursor: pointer; }
 .opening .views, .opening .card, .opening .leaflet-control-container { display: none; }
-.opening-title { position: absolute; left: 0; bottom: 0; z-index: 6; max-width: min(620px, 100%); padding: 26px 34px 28px; background: var(--sign); animation: slideUp .6s .25s cubic-bezier(.2, .8, .2, 1) backwards; }
+.opening-title { position: absolute; left: 0; bottom: 0; z-index: 6; max-width: min(620px, 100%); padding: 26px 34px 28px; background: #fff; border-top: 7px solid var(--sign); animation: slideUp .6s .25s cubic-bezier(.2, .8, .2, 1) backwards; }
 .opening-title p { margin: 0 0 14px; font-size: 17px; }
 .opening-title .big { font: 700 clamp(38px, 7vw, 68px)/1 var(--display); margin-bottom: 8px; }
-.opening-title button { border: 2px solid var(--ink); background: none; border-radius: 4px; padding: 8px 16px; font-weight: 600; }
+.opening-title button { border: 0; background: var(--ink); color: #fff; border-radius: 6px; padding: 8px 16px; font-weight: 600; }
 @keyframes slideUp { from { transform: translateY(100%); } }
 .draw { stroke-dasharray: 1; animation: draw 1.7s ease-in-out backwards; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

@@ -59,7 +59,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   });
 
   for (const b in BLOCK_SHAPES)
-    L.polygon(BLOCK_SHAPES[b].map(r => [r]), { color: "#161b22", weight: 2, className: "bld ftke-b", fillColor: BLOCK_COLORS[b], fillOpacity: 1 }).addTo(map)
+    L.polygon(BLOCK_SHAPES[b].map(r => [r]), { color: "#16245c", weight: 2, className: "bld ftke-b", fillColor: BLOCK_COLORS[b], fillOpacity: 1 }).addTo(map)
       .bindTooltip(b, { permanent: true, direction: "center", className: "lm letter" }).on("click", () => onBlock(b));
   L.marker([Math.max(...BLOCK_SHAPES.F.flat().map(p => p[0])) + 0.00012, 102.32], { interactive: false, keyboard: false, icon: L.divIcon({ className: "lm ftke first", html: "FTKE", iconSize: [60, 18] }) }).addTo(map);
 
@@ -140,7 +140,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
           const e = L.polyline(pts, { color, weight, className: "draw", noClip: true, interactive: false }).addTo(lines).getElement();
           e.setAttribute("pathLength", 1); e.style.animationDelay = delay;
         });
-        L.circleMarker(pts[0], { radius: 6, color: "#161b22", weight: 3, fillColor: "#ffc61a", fillOpacity: 1, className: "dot", interactive: false }).addTo(lines).getElement().style.animationDelay = delay;
+        L.circleMarker(pts[0], { radius: 6, color: "#16245c", weight: 3, fillColor: "#ff9a4d", fillOpacity: 1, className: "dot", interactive: false }).addTo(lines).getElement().style.animationDelay = delay;
       });
       const near = L.latLngBounds(CAMPUS_OSM.buildings.filter(b => FTKE_BUILDINGS.includes(b.id)).flatMap(b => b.ring));
       const fly = setTimeout(() => map.flyToBounds(near, { ...pad, maxZoom: 18, duration: 1.7 }), 3000);

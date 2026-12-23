@@ -287,27 +287,27 @@
   }
   // Ilustrasi papan tanda; hanya menggunakan data kami sendiri, bukan input pengguna.
   function art(s) {
-    const open = '<svg viewBox="0 0 230 144" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="230" height="144" fill="#ffc61a"/>';
+    const open = '<svg viewBox="0 0 230 144" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="230" height="144" fill="#ff9a4d"/>';
     const F = 'font-family="Bahnschrift,DIN Alternate,Arial Narrow,sans-serif" font-weight="700" text-anchor="middle"';
-    const line = (d, x = 0) => `<path d="${d}" transform="translate(${x})" fill="none" stroke="#161b22" stroke-width="13" stroke-linejoin="miter"/>`;
-    const man = '<circle cy="-29" r="6.5" fill="#161b22"/><path d="M0 -20V-9L-6 0M0 -9L6 0M-8 -15H8" fill="none" stroke="#161b22" stroke-width="4.5"/>';
-    const town = '<path d="M0 144V92h20V66h30v26h16v52zM164 144V80h24V56h26v24h16v64z" fill="#eeb000"/>';
-    const facade = '<path d="M50 126V38h130v88z" fill="#161b22"/><g fill="#fff3cc"><path d="M60 50h14v14H60zM60 74h14v14H60zM156 50h14v14h-14zM156 74h14v14h-14z"/></g><path d="M28 126h174v6H28z" fill="#161b22"/>';
+    const line = (d, x = 0) => `<path d="${d}" transform="translate(${x})" fill="none" stroke="#16245c" stroke-width="13" stroke-linejoin="miter"/>`;
+    const man = '<circle cy="-29" r="6.5" fill="#16245c"/><path d="M0 -20V-9L-6 0M0 -9L6 0M-8 -15H8" fill="none" stroke="#16245c" stroke-width="4.5"/>';
+    const town = '<path d="M0 144V92h20V66h30v26h16v52zM164 144V80h24V56h26v24h16v64z" fill="#f28138"/>';
+    const facade = '<path d="M50 126V38h130v88z" fill="#16245c"/><g fill="#ffe9d9"><path d="M60 50h14v14H60zM60 74h14v14H60zM156 50h14v14h-14zM156 74h14v14h-14z"/></g><path d="M28 126h174v6H28z" fill="#16245c"/>';
     let g = "";
     if (s.kind === "walk") g = town + `<g><g class="nudge-${s.dir}">` + line({ start: "M115 124V30M85 60L115 28L145 60", left: "M138 124V58H82M104 30L76 58L104 86", right: "M92 124V58H148M126 30L154 58L126 86" }[s.dir]) + "</g></g>";
     else if (s.kind === "level") {
       const up = s.up, lx = up ? 72 : 158;
-      g = `<path d="${up ? "M48 128V106H74V86H100V66H126V46H184V128Z" : "M46 128V46H104V66H130V86H156V106H184V128Z"}" fill="#161b22"/>`
+      g = `<path d="${up ? "M48 128V106H74V86H100V66H126V46H184V128Z" : "M46 128V46H104V66H130V86H156V106H184V128Z"}" fill="#16245c"/>`
         + `<g><g class="${up ? "climb" : "descend"}">${man}</g></g>`
-        + `<g><rect x="${lx - 21}" y="14" width="42" height="42" rx="3" fill="#fff"/><text x="${lx}" y="47" font-size="34" ${F} fill="#161b22">${s.target}</text></g>`;
+        + `<g><rect x="${lx - 21}" y="14" width="42" height="42" rx="3" fill="#fff"/><text x="${lx}" y="47" font-size="34" ${F} fill="#16245c">${s.target}</text></g>`;
     } else if (s.kind === "findBlock" || s.kind === "exit") {
-      g = facade + `<g><rect x="87" y="46" width="56" height="52" fill="#ffc61a"/><text x="115" y="90" font-size="50" ${F} fill="#161b22">${s.block}</text></g>`
-        + (s.kind === "exit" ? '<g><g class="nudge-right"><path d="M98 113H134M123 104L134 113L123 122" fill="none" stroke="#fff" stroke-width="6"/></g></g>' : '<path d="M103 126v-20h24v20z" fill="#fff3cc"/>');
+      g = facade + `<g><rect x="87" y="46" width="56" height="52" fill="#ff9a4d"/><text x="115" y="90" font-size="50" ${F} fill="#16245c">${s.block}</text></g>`
+        + (s.kind === "exit" ? '<g><g class="nudge-right"><path d="M98 113H134M123 104L134 113L123 122" fill="none" stroke="#fff" stroke-width="6"/></g></g>' : '<path d="M103 126v-20h24v20z" fill="#ffe9d9"/>');
     } else if (s.kind === "toRoom") {
       const r = s.place.room || s.place.code || t("floor", s.place.floor);
-      g = '<path d="M132 126V24h50v102z" fill="#161b22"/><path d="M142 34h30v36h-30z" fill="#fff3cc"/><circle cx="142" cy="82" r="4" fill="#ffc61a"/><path d="M20 126h190v6H20z" fill="#161b22"/>'
-        + `<g><rect x="46" y="30" width="76" height="70" rx="3" fill="#161b22"/><text x="84" y="54" font-size="20" ${F} fill="#fff">${s.place.block}${s.place.room ? " / " + s.place.door : ""}</text><text x="84" y="90" font-size="${r.length > 5 ? 19 : r.length > 3 ? 25 : 36}" ${F} fill="#ffc61a">${r}</text></g>`;
-    } else g = town + '<ellipse cx="115" cy="124" rx="34" ry="8" fill="#d99f00"/><g><path d="M115 122C82 82 80 70 80 58a35 35 0 0 1 70 0c0 12-2 24-35 64z" fill="#161b22"/><circle cx="115" cy="58" r="13" fill="#ffc61a"/></g>';
+      g = '<path d="M132 126V24h50v102z" fill="#16245c"/><path d="M142 34h30v36h-30z" fill="#ffe9d9"/><circle cx="142" cy="82" r="4" fill="#ff9a4d"/><path d="M20 126h190v6H20z" fill="#16245c"/>'
+        + `<g><rect x="46" y="30" width="76" height="70" rx="3" fill="#16245c"/><text x="84" y="54" font-size="20" ${F} fill="#fff">${s.place.block}${s.place.room ? " / " + s.place.door : ""}</text><text x="84" y="90" font-size="${r.length > 5 ? 19 : r.length > 3 ? 25 : 36}" ${F} fill="#ff9a4d">${r}</text></g>`;
+    } else g = town + '<ellipse cx="115" cy="124" rx="34" ry="8" fill="#d9702a"/><g><path d="M115 122C82 82 80 70 80 58a35 35 0 0 1 70 0c0 12-2 24-35 64z" fill="#16245c"/><circle cx="115" cy="58" r="13" fill="#ff9a4d"/></g>';
     return open + g + "</svg>";
   }
 
