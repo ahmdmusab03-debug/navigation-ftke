@@ -13,6 +13,7 @@
     access: "M10 5.4a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2M10 8v6h5.5l2.5 5.5h2M10 11h4.5M7.5 11.6a5.2 5.2 0 1 0 7.3 6.4",
     lift: "M5 3h14v18H5zM12 3v18M7.3 10l1.2-2l1.2 2M14.3 14l1.2 2l1.2-2",
   };
+  window.glyphPath = name => PATHS[name];
   window.glyph = function (name) {
     const e = svgEl("svg", { class: "glyph", viewBox: "0 0 24 24", "aria-hidden": "true" });
     svgEl("path", { d: PATHS[name] }, e);

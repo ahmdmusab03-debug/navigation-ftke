@@ -46,7 +46,7 @@ window.swapOut = (svg, move) => {
 window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   const s = svgEl, path = p => "M" + p.map(q => q.join(" ")).join("L") + "Z";
   // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
-  const EN = { OKU: "\u267f\ufe0e", FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
+  const EN = { FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
   const small = n => nameOf({ bm: n, en: EN[n] || n });
   let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0, hops = [], lit = "", whole = null, glide = 0;
 
@@ -194,6 +194,17 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
     signs();
     labels.forEach(l => {
       l.g.replaceChildren();
+      if (l.icon) {
+        const draw = (x, y, px) => s("path", { class: "pict " + l.icon, d: glyphPath(l.icon), transform: `translate(${x - px * u / 2} ${y - px * u / 2}) scale(${px * u / 24})` }, l.g);
+        const px = Math.min(32, Math.min(l.w, l.h) / u * 0.86), two = l.twin;
+        if (two && Math.min(...two.sides) / u * 0.86 < 15) { // terlalu kecil (telefon): satu lencana untuk kedua-dua bilik, dilukis oleh bilik kedua
+          if (!two.draws) return;
+          const [x0, y0, x1, y1] = two.box, x = (x0 + x1) / 2, y = (y0 + y1) / 2, side = Math.min(22, Math.min(x1 - x0, y1 - y0) / u);
+          s("rect", { class: "badge-wc", x: x - side * u / 2, y: y - side * u / 2, width: side * u, height: side * u, rx: side * u * 0.2 }, l.g);
+          draw(x, y, side * 0.86).classList.add("light");
+        } else if (px >= 5) draw(l.x, l.y, px);
+        return;
+      }
       const tries = [];
       for (const px of l.minor ? [10] : [14, 11.5]) for (const rot of l.h > l.w * 1.3 ? [0, 1] : [0]) {
         if (l.code) tries.push([px, rot, l.code, l.name]);
@@ -301,13 +312,13 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
 
       const nodes = Object.fromEntries(f.nodes.map(n => [n.id, n]));
       f.nodes.forEach(n => { spots[n.id] = { x: n.x, y: n.y, g: null }; });
-      const label = (parent, r, code, name, minor) => {
+      const label = (parent, r, code, name, minor, icon) => {
         if (dim(r.b)) return;
         const b = bounds(r.p), c = nodes[r.k], simple = r.p.length === 4 && r.p[0][1] === r.p[1][1];
         const x = c && r.d.length && c.x >= b[0] && c.x <= b[2] && c.y >= b[1] && c.y <= b[3] ? c.x : (b[0] + b[2]) / 2, y = c && x === c.x && simple === false ? c.y : (b[1] + b[3]) / 2;
         const k = simple ? 1 : 0.68;
-        if (minor && r.at) return labels.push({ g: s("g", { class: "lbl minor" }, parent), x: r.at[0], y: r.at[1], w: 64, h: 40, code, name, minor });
-        labels.push({ g: s("g", { class: minor ? "lbl minor" : "lbl" }, parent), x, y, w: (b[2] - b[0]) * k, h: (b[3] - b[1]) * k, code, name, minor });
+        if ((minor || icon) && r.at) return labels.push({ g: s("g", { class: "lbl minor" }, parent), x: r.at[0], y: r.at[1], w: 64, h: 40, code, name, minor, icon });
+        labels.push({ g: s("g", { class: minor ? "lbl minor" : "lbl" }, parent), x, y, w: (b[2] - b[0]) * k, h: (b[3] - b[1]) * k, code, name, minor, icon });
       };
       const pickable = (g, here, b) => {
         if (dim(b)) { g.removeAttribute("tabindex"); g.removeAttribute("role"); g.setAttribute("aria-hidden", "true"); return; }
@@ -328,8 +339,13 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
         s("path", { d: path(r.p) }, g);
         r.d.forEach(d => doors.push([r, d]));
         if (here.length) {
-          const short = (r.k.match(/^(WC|OKU)/) || [])[0]; // tandas
-          label(g, r, short ? small(short) : here[0].code, short ? null : nameOf(here[0]));
+          const wc = /^(WC|OKU)/.test(r.k); // tandas: logo sahaja. Pelan rasmi tidak menyatakan yang mana lelaki atau wanita.
+          label(g, r, wc ? null : here[0].code, wc ? null : nameOf(here[0]), false, wc ? kindOf(here[0]) : null);
+          if (wc && !dim(r.b)) { // dua bilik tandas bersebelahan
+            const mine = labels[labels.length - 1], other = labels.find(l => l !== mine && l.icon === mine.icon && l.key === r.k);
+            Object.assign(mine, { key: r.k, p: r.p });
+            if (other) { const box = bounds([...r.p, ...other.p]); const sides = [mine, other].map(l => Math.min(l.w, l.h)); mine.twin = { box, sides, draws: true }; other.twin = { box, sides }; }
+          }
           pickable(g, here, r.b);
         } else if (r.n) label(g, r, null, small(r.n), true);
       });

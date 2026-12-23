@@ -198,6 +198,11 @@ h1 img { height: 50px; width: auto; }
 #plan .area rect { fill: #fff; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; }
 #plan text { font-family: var(--display); font-weight: 600; fill: var(--ink); text-anchor: middle; pointer-events: none; }
 #plan .code { font-weight: 700; }
+/* Logo tandas berada dalam bilik, jadi gaya garisan bilik (tuju, dipilih, goal) tidak boleh menimpanya. */
+#plan .pict { fill: var(--ink) !important; stroke: var(--ink) !important; stroke-width: .7 !important; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; animation: none !important; }
+#plan .pict.access { fill: none !important; stroke-width: 2 !important; }
+#plan .pict.light { fill: #fff !important; stroke: #fff !important; }
+#plan .badge-wc { fill: var(--ink); pointer-events: none; }
 #plan .minor text { fill: var(--muted); font-weight: 400; }
 #plan .inv text { fill: #fff; stroke: var(--ink); stroke-width: 6px; paint-order: stroke; }
 #plan .stairs { fill: var(--ink); stroke: var(--ink); stroke-width: 3; }
