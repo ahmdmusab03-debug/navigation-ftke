@@ -22,16 +22,24 @@ window.askPlace = function (p, name, note, t, choose) {
 };
 // Tukar aras atau blok: lukisan lama keluar dahulu, kemudian yang baharu masuk dari arah bertentangan.
 window.SWAP = {
-  up: ["perspective(1400px) translateY(-32%) rotateX(38deg)", "perspective(1400px) translateY(32%) rotateX(38deg)"],
-  down: ["perspective(1400px) translateY(32%) rotateX(38deg)", "perspective(1400px) translateY(-32%) rotateX(38deg)"],
   next: ["translateX(45%)", "translateX(-45%)"],
   prev: ["translateX(-45%)", "translateX(45%)"],
   in: ["scale(.92)", "scale(.92)"],
 };
-window.swapIn = (svg, move) => svg.animate([{ transform: SWAP[move][0], opacity: 0 }, { transform: "none", opacity: 1 }], { delay: 180, duration: 480, fill: "backwards", easing: "cubic-bezier(.2, .8, .2, 1)" });
+// Tukar aras: pelan rebah seperti lantai, kedua-dua lantai bergerak serentak satu tingkat, kemudian pelan baharu tegak semula.
+// Naik: lantai lama turun ke bawah dan yang baharu datang dari atas. Turun: sebaliknya.
+window.LIFT_MS = 1000;
+const LIFT = { up: 1, down: -1 }, storey = (y, tilt) => `translateY(${y}%) perspective(1400px) rotateX(${tilt ? 55 : 0}deg) scale(${tilt ? .8 : 1})`;
+const ride = (svg, frames) => svg.animate(frames.map(([offset, transform]) => ({ offset, transform, easing: "cubic-bezier(.45, 0, .3, 1)" })), { duration: LIFT_MS, fill: "both" });
+window.swapIn = (svg, move) => LIFT[move] ? ride(svg, [[0, storey(-125 * LIFT[move], 1)], [.25, storey(-62 * LIFT[move], 1)], [.75, storey(0, 1)], [1, storey(0, 0)]]).finished.then(a => a.cancel(), () => {}) : svg.animate([{ transform: SWAP[move][0], opacity: 0 }, { transform: "none", opacity: 1 }], { delay: 180, duration: 480, fill: "backwards", easing: "cubic-bezier(.2, .8, .2, 1)" });
 window.swapOut = (svg, move) => {
+  const now = getComputedStyle(svg).transform; // jika ditekan semasa masih bergerak, sambung dari tempat itu
   svg.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) a.finish(); }); // garisan laluan bergerak tanpa henti
   svg.setAttribute("class", "ghost"); svg.setAttribute("aria-hidden", "true");
+  if (LIFT[move]) {
+    ride(svg, [[0, now === "none" ? storey(0, 0) : now], [.25, storey(0, 1)], [.75, storey(62 * LIFT[move], 1)], [1, storey(125 * LIFT[move], 1)]]);
+    return setTimeout(() => svg.remove(), LIFT_MS);
+  }
   svg.animate([{ transform: "none", opacity: 1 }, { transform: SWAP[move][1], opacity: 0 }], { duration: 260, fill: "forwards", easing: "ease-in" });
   setTimeout(() => svg.remove(), 260);
 };
