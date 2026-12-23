@@ -43,6 +43,13 @@ window.swapOut = (svg, move) => {
   svg.animate([{ transform: "none", opacity: 1 }, { transform: SWAP[move][1], opacity: 0 }], { duration: 260, fill: "forwards", easing: "ease-in" });
   setTimeout(() => svg.remove(), 260);
 };
+// Pusat dan luas satu bentuk. Bentuk berlubang atau terpecah (Blok F) diukur dengan kotaknya.
+window.massOf = (p, box) => {
+  if (box) { const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, area: (x1 - x0) * (y1 - y0) }; }
+  let a = 0, x = 0, y = 0;
+  p.forEach((q, i) => { const r = p[(i + 1) % p.length], c = q[0] * r[1] - r[0] * q[1]; a += c; x += (q[0] + r[0]) * c; y += (q[1] + r[1]) * c; });
+  return { x: x / (3 * a), y: y / (3 * a), area: Math.abs(a / 2) };
+};
 window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   const s = svgEl, path = p => "M" + p.map(q => q.join(" ")).join("L") + "Z";
   // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
@@ -258,13 +265,21 @@ window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
 
   return {
     resize() { if (refit) refit(); },
+    // Pusat (piksel tetingkap) dan luas satu blok pada pelan seperti yang kelihatan sekarang.
+    mass(b) {
+      const f = FLOORS[key.split("|")[0]];
+      if (!svg || !f || !f.outlines[b]) return null;
+      const m = massOf(f.outlines[b], b === "F"), M = svg.getScreenCTM(), q = new DOMPoint(m.x, m.y).matrixTransform(M);
+      return { x: q.x, y: q.y, area: m.area * Math.abs(M.a * M.d - M.b * M.c) };
+    },
     ask,
     // move: pelan keluar ke arah itu sementara susunan blok masuk; tanpa move, ia dibersihkan terus.
     // spot: kedudukan aras ini dalam susunan blok (blocks.spot); pelan rebah ke situ.
-    leave(move, spot) {
+    leave(move, spot, under) {
       cancelAnimationFrame(frame); cancelAnimationFrame(glide); clearTimeout(timer); close();
       last = "";
       const clear = () => { el.hidden = true; el.classList.remove("leaving"); el.replaceChildren(zoom); };
+      if (under && svg) { el.classList.add("leaving"); timer = setTimeout(clear, under); return; } // kekal di bawah peta yang sedang muncul
       if (!move || !svg || !svg.isConnected) return clear();
       el.classList.add("leaving");
       if (spot) {

@@ -232,6 +232,17 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
       const o = px([0, 165]), x = px([1000, 165]), y = px([0, deep]), A = [0, 1].map(j => (x[j] - o[j]) / 1000), B = [0, 1].map(j => (y[j] - o[j]) / (deep - 165));
       return { A, B, O: [0, 1].map(j => o[j] - 165 * B[j]), floor: i };
     },
+    // Semua aras bercantum menjadi satu blok, sebelum peta kampus muncul. Memulangkan tempohnya.
+    shut() {
+      cancelAnimationFrame(anim); clearTimeout(timer); settle();
+      const { svg } = pile, from = svg.getAttribute("viewBox").split(" ").map(Number);
+      el.querySelectorAll("svg").forEach(x => { if (x !== svg) x.remove(); });
+      svg.querySelectorAll(".links, .level, .tag").forEach(x => play(x, [{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], { duration: 160 }));
+      svg.querySelectorAll(".layer").forEach((g, i) => play(g, [{ transform: getComputedStyle(g).transform }, { transform: `translate(0px, ${-(i + 1) * STEP}px) scaleY(1.15)` }], { duration: SHUT }));
+      const pts = pile.floors[0].outlines[pile.b].flatMap(p => { const q = pile.place(0, p); return [q, [q[0], q[1] - 4 * STEP]]; }), near = frame(pts, [10, 10, 10, 10]);
+      run(SHUT, k => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2), k => look(svg, mix(from, near, k)));
+      return SHUT;
+    },
     // Pelan aras ini sedang rebah ke tempatnya; aras lain dan garisan kembali selepas ia sampai.
     gather(floor) {
       pile.svg.querySelectorAll(".layer").forEach((g, i) => {
@@ -246,10 +257,10 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
     // floor: aras yang sedang dibuka; semua aras memudar sementara pelannya mendekat.
     // under: kekalkan sebentar di bawah peta kampus yang sedang muncul.
     leave(floor, under) {
-      cancelAnimationFrame(anim); clearTimeout(timer); settle();
-      const clear = () => { el.hidden = true; over = pile = null; el.classList.remove("landing"); el.replaceChildren(); };
+      cancelAnimationFrame(anim); clearTimeout(timer); if (!under) settle();
+      const clear = () => { settle(); el.hidden = true; over = pile = null; el.classList.remove("landing"); el.replaceChildren(); };
       last = "";
-      if (under && over) { timer = setTimeout(clear, under); return; }
+      if (under && (over || pile)) { timer = setTimeout(clear, under); return; }
       if (floor == null) return clear();
       // Garisan tangga dan lif hilang bersama aras lain, dan dibuang terus sebelum pelan mula bergerak (LAND_MS).
       const links = el.querySelector(".links"), seen = getComputedStyle(links).opacity;

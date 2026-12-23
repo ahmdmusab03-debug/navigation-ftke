@@ -179,18 +179,24 @@
     outdoor.dive(b, () => { landing = true; look(b); landing = false; });
   }
   // Kampus -> FTKE -> blok -> aras: setiap langkah zum masuk ke langkah seterusnya.
-  // Arah balik melalui langkah yang sama: aras -> blok -> FTKE -> kampus. Tekan sekali lagi untuk terus sampai.
+  // Arah balik. Ke FTKE: aras -> blok -> FTKE. Ke kampus: terus, tanpa singgah di FTKE. Tekan sekali lagi untuk terus sampai.
   let homeward = null, rising = false;
   function goBack(list) {
     const to = list[0], rest = list.slice(1);
-    if (to === "out") { rising = true; look("out"); rising = false; outdoor.ascend(); } else look(to);
-    if (rest.length) homeward = { to: rest[rest.length - 1], timer: setTimeout(() => goBack(rest), to === "ftke" ? 1350 : 1000) };
+    look(to);
+    if (rest.length) homeward = { to: rest[rest.length - 1], timer: setTimeout(() => goBack(rest), 1000) };
+  }
+  // Peta muncul di atas paparan lama dengan blok yang sama pada tempat yang sama, kemudian kamera undur.
+  function goOut(b, flat) {
+    rising = true; look("out"); rising = false;
+    outdoor.ascend(b, flat ? indoor.mass(b) : null); // diukur selepas bar bertukar, pada kedudukan sebenar
   }
   function travel(v) {
     const [b, f] = state.view.split("-");
     if (homeward && homeward.to === v) return look(v);
     if (!(state.route && !state.route.same) && state.view !== "out") {
-      if (v === "out") return goBack(b === "ftke" ? ["out"] : f ? [b, "ftke", "out"] : ["ftke", "out"]);
+      if (v === "out" && (f || b === "ftke")) return goOut(b, f);
+      if (v === "out") { stop(); homeward = { to: "out", timer: setTimeout(() => goOut(b), blocks.shut()) }; return; }
       if (v === "ftke" && f) return goBack([b, "ftke"]);
     }
     if (state.view === "out" && v !== "out" && !v.includes("-")) dive(v); else look(v);
@@ -426,7 +432,7 @@
     // Dari satu blok (susunan aras atau pelan) ke susunan aras blok lain: ikut turutan huruf.
     const was = shown, [wb, wf] = was.split("-"), fold = !vf && wf && wb === vb, move = inBlock && !vf && wb in PLAN_OF && shown !== v ? (vb > wb ? "next" : "prev") : null;
     shown = v;
-    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from && !rising; $("plan").hidden = !vf && !(wf && (move || fold));
+    $("map").hidden = v !== "out"; $("blocks").hidden = !iso && !from && !rising; $("plan").hidden = !vf && !(wf && (move || fold || rising));
     const known = vf && FLOORS[planOf(v)].source === "plan", badge = $("badge");
     badge.hidden = v === "out";
     badge.className = "badge" + (known ? " ok" : "");
@@ -438,7 +444,7 @@
     if (fold) { // pelan rebah semula ke tempatnya dalam susunan aras
       const spot = blocks.spot(was);
       indoor.leave("in", spot); blocks.gather(spot.floor);
-    } else if (!vf) indoor.leave(wf ? move : null);
+    } else if (!vf) indoor.leave(wf ? move : null, null, wf && rising ? 260 : 0);
     if (!iso) blocks.leave(from ? from.floor : null, rising ? 260 : 0);
   }
   function render() {

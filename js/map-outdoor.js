@@ -128,10 +128,18 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
   let rise = null;
   const pane = map.getPane("mapPane").style;
   const aim = on => Object.values(blocks).forEach(p => p.getElement().classList.toggle("target", on));
-  function ascend() {
-    const box = L.featureGroup(Object.values(blocks)).getBounds(), a = map.latLngToContainerPoint(box.getNorthWest()), b = map.latLngToContainerPoint(box.getSouthEast());
-    const { x: W, y: H } = map.getSize(), top = topSpace() + 30, S = Math.max(1, Math.min((W - 80) / (b.x - a.x), (H - top - 40) / (b.y - a.y)));
-    const to = [W / 2 - S * (a.x + b.x) / 2, (top + H - 40) / 2 - S * (a.y + b.y) / 2]; // FTKE memenuhi skrin
+  // b: "ftke" atau satu blok. seen: kedudukan blok itu pada pelan 2D yang masih kelihatan (indoor.mass); blok pada peta bermula tepat di atasnya.
+  function ascend(b, seen) {
+    const box = L.featureGroup(b === "ftke" ? Object.values(blocks) : [blocks[b]]).getBounds(), nw = map.latLngToContainerPoint(box.getNorthWest()), se = map.latLngToContainerPoint(box.getSouthEast());
+    const { x: W, y: H } = map.getSize(), top = topSpace() + 30, w = se.x - nw.x, h = se.y - nw.y;
+    let S = Math.min((W - 80) / w, (H - top - 40) / h), mid = [W / 2, (top + H - 40) / 2];
+    let mx = (nw.x + se.x) / 2, my = (nw.y + se.y) / 2;
+    if (seen) {
+      const o = el.getBoundingClientRect(), pts = BLOCK_SHAPES[b].flat().map(p => { const q = map.latLngToContainerPoint(p); return [q.x, q.y]; }), m = massOf(pts, BLOCK_SHAPES[b].length > 1);
+      S = Math.sqrt(seen.area / m.area); mid = [seen.x - o.left, seen.y - o.top]; mx = m.x; my = m.y;
+    } else if (b !== "ftke") S *= 0.7; // satu blok: lebih kurang sebesar blok 3D yang baru bercantum
+    S = Math.max(1, Math.min(S, 90));
+    const to = [mid[0] - S * mx, mid[1] - S * my], LONG = b === "ftke" ? 850 : 1150;
     el.classList.add("diving", "arriving"); aim(true);
     pane.transformOrigin = "0 0";
     // Skala berubah pada kadar sama rata bagi mata: S^(1-k). Anjakan mengikutnya supaya FTKE tidak tersasar.
@@ -141,7 +149,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
     rise = {};
     const tick = now => {
       t0 = t0 || now + 200; // tunggu peta muncul
-      const k = Math.max(0, Math.min(1, (now - t0) / 850));
+      const k = Math.max(0, Math.min(1, (now - t0) / LONG));
       draw(k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
       if (k < 1) rise.frame = requestAnimationFrame(tick);
       else { settle(); el.classList.add("settled"); rise = { timer: setTimeout(settle, 400) }; }
@@ -168,6 +176,7 @@ window.OutdoorMap = function (el, { onPick, onBlock, nameOf, t }) {
 
   return {
     refresh() {
+      settle(); // tetingkap berubah saiz di tengah animasi
       map.invalidateSize({ animate: false });
       if (said === t("campus")) return;
       said = t("campus"); // bahasa bertukar
