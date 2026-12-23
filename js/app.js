@@ -7,7 +7,7 @@
       avoid: "Elak tangga",
       all: "Semua", lab: "Makmal", workshop: "Bengkel", research: "Penyelidikan", class: "Kuliah & seminar", surau: "Surau", office: "Pejabat", amenity: "Kemudahan",
       source: "Senarai bilik:", none: "Tiada padanan. Cuba kod seperti ME11, nombor pintu seperti E/2-21, atau nama seperti surau.",
-      campus: "Kampus", block: "Blok", floor: f => `Aras ${f}`, zoomIn: "Zum masuk", zoomOut: "Zum keluar", zoomFit: "Muatkan semula", places: n => `${n} tempat`, seeFloors: "Lihat setiap aras", chooseBlock: "Pilih blok untuk lihat setiap aras.", chooseFloor: "Pilih aras untuk buka pelannya.",
+      campus: "Kampus", block: "Blok", floor: f => `Aras ${f}`, zoomIn: "Zum masuk", zoomOut: "Zum keluar", zoomFit: "Muatkan semula", places: n => `${n} tempat`, seeFloors: "Lihat setiap aras", fold: "Kecilkan senarai", unfold: "Tunjuk senarai", chooseBlock: "Pilih blok untuk lihat setiap aras.", chooseFloor: "Pilih aras untuk buka pelannya.",
       stairs: "Tangga", lift: "Lif", entrance: "Masuk", court: "Gelanggang", place: "Kampus",
       schematic: "Skematik – belum disahkan. Pelan aras ini belum ada, jadi susunan bilik ini bukan kedudukan sebenar.",
       official: "Dilukis daripada pelan rasmi FTKE, Mei 2024",
@@ -39,7 +39,7 @@
       avoid: "Avoid stairs",
       all: "All", lab: "Labs", workshop: "Workshops", research: "Research", class: "Lecture & seminar", surau: "Prayer rooms", office: "Offices", amenity: "Facilities",
       source: "Room list:", none: "No match. Try a code like ME11, a door number like E/2-21, or a name like toilet.",
-      campus: "Campus", block: "Block", floor: f => `Level ${f}`, zoomIn: "Zoom in", zoomOut: "Zoom out", zoomFit: "Fit again", places: n => `${n} ${n === 1 ? "place" : "places"}`, seeFloors: "See every floor", chooseBlock: "Choose a block to see its floors.", chooseFloor: "Choose a floor to open its plan.",
+      campus: "Campus", block: "Block", floor: f => `Level ${f}`, zoomIn: "Zoom in", zoomOut: "Zoom out", zoomFit: "Fit again", places: n => `${n} ${n === 1 ? "place" : "places"}`, seeFloors: "See every floor", fold: "Hide list", unfold: "Show list", chooseBlock: "Choose a block to see its floors.", chooseFloor: "Choose a floor to open its plan.",
       stairs: "Stairs", lift: "Lift", entrance: "Entrance", court: "Court", place: "Campus",
       schematic: "Schematic – not confirmed. There is no plan for this floor yet, so rooms are not in their real positions.",
       official: "Drawn from the official FTKE plan, May 2024",
@@ -171,14 +171,35 @@
   const blocks = BlocksMap($("blocks"), { onView: look, nameOf, t });
   const indoor = IndoorMap($("plan"), { onPick: pick, nameOf, t });
 
+  // Senarai boleh dikecilkan supaya peta mendapat ruang. Elemen tersembunyi hilang kedudukan skrol, jadi ia disimpan.
+  let folded = false, kept = 0;
+  const getScroll = () => (folded ? kept : $("directory").scrollTop);
+  const setScroll = y => { kept = y; $("directory").scrollTop = y; };
+  function foldLabel() {
+    const b = $("fold"), label = t(folded ? "unfold" : "fold");
+    b.lastChild.textContent = label; b.title = label;
+    b.setAttribute("aria-label", label); b.setAttribute("aria-expanded", String(!folded));
+  }
+  $("fold").onclick = () => {
+    if (!folded) kept = $("directory").scrollTop;
+    folded = !folded;
+    $("app").classList.toggle("folded", folded);
+    if (!folded) $("directory").scrollTop = kept;
+    foldLabel();
+    dispatchEvent(new Event("resize")); // peta menyesuaikan saiz
+  };
+
   // Paparan yang sedang dilihat sebelum destinasi dipilih: tab/aras, kedudukan peta dan senarai.
   let last = null;
   function set(which, p) {
-    if (which === "to" && p && !state.to) last = { view: state.view, map: outdoor.getView(), scroll: $("directory").scrollTop };
+    if (which === "to" && p && !state.to) last = { view: state.view, map: outdoor.getView(), scroll: getScroll() };
     state[which] = p;
     update();
-    if (which === "to" && !p && last) $("directory").scrollTop = last.scroll;
-    if (which === "to" && p && !state.from) $("from").focus();
+    if (which === "to" && !p && last) setScroll(last.scroll);
+    if (which === "to" && p && !state.from) {
+      if (folded && !$("from").offsetParent) $("fold").click(); // desktop: ruangan carian turut tersorok
+      $("from").focus();
+    }
   }
 
   // Keluar dari laluan. Tempat mula dikekalkan supaya destinasi lain mudah dipilih.
@@ -195,7 +216,7 @@
     state.view = last ? last.view : "out";
     renderStage();
     if (last) outdoor.setView(last.map); else outdoor.home();
-    $("directory").scrollTop = last ? last.scroll : 0;
+    setScroll(last ? last.scroll : 0);
     $("directory").focus({ preventScroll: true });
   }
 
@@ -384,6 +405,7 @@
       const c = document.querySelector(`[data-clear="${w}"]`);
       c.hidden = !state[w]; c.setAttribute("aria-label", `${t("clear")}: ${t(w)}`);
     }
+    foldLabel();
     $("motion").replaceChildren(glyph("motion")); $("motion").title = t("motion"); $("motion").setAttribute("aria-label", t("motion"));
     $("motion").setAttribute("aria-pressed", String(!motionOff()));
     $("swap").setAttribute("aria-label", t("swap")); $("swap").title = t("swap");
