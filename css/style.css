@@ -349,7 +349,15 @@ h1 img { height: 50px; width: auto; }
 #plan.leaving { pointer-events: none; }
 #plan.leaving .zoom { visibility: hidden; }
 #plan svg.land { transform-origin: 0 0; }
-#plan svg.land .lbl { animation: fade .3s 1s backwards; }
+#plan svg.land .lbl, #plan svg.land .hopsign { animation: fade .3s 1s backwards; }
+/* Blok lain pada aras yang sama: malap, dengan nama, dan boleh ditekan. */
+#plan .veil { fill: var(--ground); stroke: var(--ground); stroke-width: 9; stroke-linejoin: round; opacity: .8; transition: opacity .2s; pointer-events: none; }
+#plan .hop { cursor: pointer; }
+#plan svg:not(.ghost) .hop .veil { pointer-events: auto; }
+#plan .hop:hover .veil, #plan .hop:focus-visible .veil { opacity: .55; }
+#plan .hopsign rect { fill: var(--ink); transition: fill .2s; }
+#plan .hopsign text { fill: #fff; font-weight: 700; }
+#plan .hop:hover .hopsign rect, #plan .hop:focus-visible .hopsign rect { fill: var(--route); }
 #plan .goal path { animation: glow 1.5s ease-in-out infinite alternate; }
 @keyframes glow { to { fill: #ffc79c; } }
 

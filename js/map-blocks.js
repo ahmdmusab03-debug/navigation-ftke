@@ -7,7 +7,7 @@ window.BlocksMap = function (el, { onView, nameOf, t }) {
   const APART = { F: [-4, 6], E: [0, -3], D: [-9, 9], A: [20, 2], B: [-12, 24], C: [16, 22] };
 
   // Kedudukan huruf blok, dalam koordinat pelan (pada bumbung)
-  const LETTER = { A: [1180, 320], B: [420, 890], C: [1080, 800], D: [560, 820], E: [745, 200], F: [690, 430] };
+  const LETTER = window.BLOCK_AT = { A: [1180, 320], B: [420, 890], C: [1080, 800], D: [560, 820], E: [745, 200], F: [690, 430] };
 
   // Koordinat pelan -> meter pada tapak (asal di barat laut Blok E)
   function world(b, f) {

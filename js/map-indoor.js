@@ -43,12 +43,12 @@ window.swapOut = (svg, move) => {
   svg.animate([{ transform: "none", opacity: 1 }, { transform: SWAP[move][1], opacity: 0 }], { duration: 260, fill: "forwards", easing: "ease-in" });
   setTimeout(() => svg.remove(), 260);
 };
-window.IndoorMap = function (el, { onPick, nameOf, t }) {
+window.IndoorMap = function (el, { onPick, onView, nameOf, t }) {
   const s = svgEl, path = p => "M" + p.map(q => q.join(" ")).join("L") + "Z";
   // Label kecil pada pelan rasmi yang ada bentuk Inggeris. Singkatan seperti AHU, COMRAC dan KPP dikekalkan seperti pada pelan.
   const EN = { OKU: "\u267f\ufe0e", FAIL: "FILES", KEBAL: "STRONG ROOM", PANTRI: "PANTRY", KOMPRESOR: "COMPRESSOR", UTILITI: "UTILITY" };
   const small = n => nameOf({ bm: n, en: EN[n] || n });
-  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0;
+  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null, bubble = null, spots = {}, timer = 0, hops = [], lit = "";
 
   const zoom = document.createElement("div");
   zoom.className = "zoom";
@@ -149,6 +149,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
   }
   function relabel() {
     const u = box.w / (el.clientWidth || 800);
+    hops.forEach(h => h.g.setAttribute("transform", `translate(${h.x} ${h.y}) scale(${u * (el.clientWidth < 500 ? 0.8 : 1)})`)); // saiz tetap pada skrin
     labels.forEach(l => {
       l.g.replaceChildren();
       const tries = [];
@@ -186,6 +187,22 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
   const bounds = pts => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
   const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
 
+  // Blok lain pada aras yang sama dimalapkan dan menjadi satu butang ke blok itu.
+  const inside = ([x, y], p) => p.reduce((odd, a, i) => { const b = p[(i + 1) % p.length]; return (a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false);
+  function cover(f, b) {
+    const p = f.outlines[b], e = bounds(p), at = inside(BLOCK_AT[b], p) ? BLOCK_AT[b] : [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2];
+    const name = `${t("block")} ${b}`, go = () => onView(`${b}-${f.floor}`);
+    const g = s("g", { class: "hop", tabindex: 0, role: "button", "aria-label": `${name}, ${t("floor", f.floor)}` }, svg);
+    s("path", { class: "veil", d: path(p), mask: `url(#keep-${f.id})` }, g);
+    const sign = s("g", { class: "hopsign" }, g), w = name.length * 10.5 + 38;
+    s("rect", { x: -w / 2, y: -18, width: w, height: 36, rx: 9 }, sign);
+    s("text", { y: 6.5, "font-size": 18 }, sign, name + " \u203a");
+    hops.push({ g: sign, x: at[0], y: at[1] });
+    g.addEventListener("click", go);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    return g;
+  }
+
   return {
     resize() { if (refit) refit(); },
     ask,
@@ -204,6 +221,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         svg.getAnimations().forEach(a => a.cancel());
         svg.setAttribute("class", "ghost"); svg.style.transformOrigin = "0 0";
         labels.forEach(l => l.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
+        hops.forEach(h => h.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
         svg.animate([{ transform: "matrix(1,0,0,1,0,0)" }, { transform: `matrix(${m})` }], { duration: FOLD_MS, fill: "forwards", easing: "cubic-bezier(.45, 0, .25, 1)" });
         svg.animate([{ opacity: 1 }, { opacity: 0 }], { delay: FOLD_MS * 0.82, duration: 170, fill: "forwards" });
         timer = setTimeout(clear, FOLD_MS * 0.82 + 170);
@@ -219,6 +237,9 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       clearTimeout(timer); el.classList.remove("leaving");
       const oldBox = box, old = last && svg && svg.isConnected ? svg : null;
       close(); spots = {};
+      // Semasa laluan ditunjukkan semua blok kekal terang, kerana laluan boleh melintasi blok.
+      const dim = b => !step && b !== block && b in f.outlines && block in f.outlines, had = last === floorId ? lit : "";
+      hops = []; lit = step ? "" : block;
       el.replaceChildren(zoom);
       zoom.querySelectorAll("button").forEach(b => { b.setAttribute("aria-label", t(b.dataset.k)); b.title = t(b.dataset.k); });
       // Aras baharu masuk dari atas atau bawah, ikut arah pergerakan.
@@ -239,13 +260,15 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
       const nodes = Object.fromEntries(f.nodes.map(n => [n.id, n]));
       f.nodes.forEach(n => { spots[n.id] = { x: n.x, y: n.y, g: null }; });
       const label = (parent, r, code, name, minor) => {
+        if (dim(r.b)) return;
         const b = bounds(r.p), c = nodes[r.k], simple = r.p.length === 4 && r.p[0][1] === r.p[1][1];
         const x = c && r.d.length && c.x >= b[0] && c.x <= b[2] && c.y >= b[1] && c.y <= b[3] ? c.x : (b[0] + b[2]) / 2, y = c && x === c.x && simple === false ? c.y : (b[1] + b[3]) / 2;
         const k = simple ? 1 : 0.68;
         if (minor && r.at) return labels.push({ g: s("g", { class: "lbl minor" }, parent), x: r.at[0], y: r.at[1], w: 64, h: 40, code, name, minor });
         labels.push({ g: s("g", { class: minor ? "lbl minor" : "lbl" }, parent), x, y, w: (b[2] - b[0]) * k, h: (b[3] - b[1]) * k, code, name, minor });
       };
-      const pickable = (g, here) => {
+      const pickable = (g, here, b) => {
+        if (dim(b)) { g.removeAttribute("tabindex"); g.removeAttribute("role"); g.setAttribute("aria-hidden", "true"); return; }
         const pick = () => ask(here[0]);
         spots[here[0].roomKey].g = g;
         g.addEventListener("click", pick);
@@ -265,7 +288,7 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         if (here.length) {
           const short = (r.k.match(/^(WC|OKU)/) || [])[0]; // tandas
           label(g, r, short ? small(short) : here[0].code, short ? null : nameOf(here[0]));
-          pickable(g, here);
+          pickable(g, here, r.b);
         } else if (r.n) label(g, r, null, small(r.n), true);
       });
       (f.walls || []).forEach(w => s("path", { class: "wall", d: `M${w[0].join(" ")}L${w[1].join(" ")}` }, svg));
@@ -280,8 +303,8 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
         const here = FACILITIES.filter(p => p.planId === floorId && p.roomKey === r.k);
         const g = s("g", { class: "area" + (goal && here.includes(goal) ? " goal" : ""), tabindex: 0, role: "button", "aria-label": nameOf(here[0]) }, svg);
         s("rect", { x: r.at[0] - 75, y: r.at[1] - 20, width: 150, height: 40, rx: 20 }, g);
-        labels.push({ g: s("g", { class: "lbl" }, g), x: r.at[0], y: r.at[1], w: 145, h: 40, code: null, name: nameOf(here[0]) });
-        pickable(g, here);
+        if (!dim(r.b)) labels.push({ g: s("g", { class: "lbl" }, g), x: r.at[0], y: r.at[1], w: 145, h: 40, code: null, name: nameOf(here[0]) });
+        pickable(g, here, r.b);
       });
 
       f.ways.forEach(w => {
@@ -296,15 +319,29 @@ window.IndoorMap = function (el, { onPick, nameOf, t }) {
           s("path", { class: "stairs-line", d }, g);
         }
         w.d.forEach(d => { const v = d[0] === x0 || d[0] === x1; line(d, v ? [0, 1] : [1, 0], g); });
+        if (dim(w.b)) return;
         const n = nodes[w.id];
         labels.push({ g: s("g", { class: "lbl inv" }, g), x: n.x, y: n.y, w: W, h: H, code: null, name: t(w.type) });
       });
-      if (f.floor === "1") f.exits.filter(e => e.at).forEach(e => {
+      if (f.floor === "1") f.exits.filter(e => e.at && !dim(nodes[e.id].b)).forEach(e => {
         const g = s("g", { class: "exit" }, svg), n = nodes[e.id];
         s("circle", { cx: n.x, cy: n.y, r: 15 }, g);
         s("path", { d: `M${n.x - 6} ${n.y}H${n.x + 6}M${n.x} ${n.y - 6}L${n.x + 6} ${n.y}L${n.x} ${n.y + 6}` }, g);
         s("title", {}, g, t("entrance"));
       });
+      const others = Object.keys(f.outlines).filter(dim);
+      if (others.length) { // garisan tepi dan pintu blok yang dilihat tidak ikut malap
+        const e = grow(bounds(Object.values(f.outlines).flat()), 60), m = s("mask", { id: "keep-" + f.id, maskUnits: "userSpaceOnUse", x: e[0], y: e[1], width: e[2] - e[0], height: e[3] - e[1] }, svg);
+        s("rect", { x: e[0], y: e[1], width: e[2] - e[0], height: e[3] - e[1], fill: "#fff" }, m);
+        s("path", { d: path(f.outlines[block]), fill: "#000", stroke: "#000", "stroke-width": 9 }, m);
+        others.forEach(b => cover(f, b));
+        if (had && had !== block) { // bertukar blok pada aras yang sama: terang dan malap bertukar perlahan-lahan
+          const ease = { duration: 420, easing: "ease-in-out" }, old = s("path", { class: "veil", d: path(f.outlines[block]) }, svg);
+          old.animate([{ opacity: 0.8 }, { opacity: 0 }], ease).finished.then(() => old.remove(), () => {});
+          svg.querySelectorAll(".lbl").forEach(g => g.animate([{ opacity: 0 }, { opacity: 1 }], ease));
+          svg.querySelectorAll(".hop").forEach((g, i) => { if (others[i] === had) g.animate([{ opacity: 0 }, { opacity: 1 }], ease); });
+        }
+      }
       let focus = grow(bounds(Object.values(f.outlines).flat()), 25), min = 300; // seluruh aras, termasuk blok yang bersambung
       if (step) {
         const pts = step.path.map(id => { const { x, y, type } = Router.graph.get(id); return { x, y, type }; });

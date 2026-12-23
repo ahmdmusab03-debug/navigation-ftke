@@ -197,7 +197,7 @@
   }
   const outdoor = OutdoorMap($("map"), { onPick: pick, onBlock: dive, nameOf, t });
   const blocks = BlocksMap($("blocks"), { onView: look, nameOf, t });
-  const indoor = IndoorMap($("plan"), { onPick: pick, nameOf, t });
+  const indoor = IndoorMap($("plan"), { onPick: pick, onView: look, nameOf, t });
 
   // Senarai boleh dikecilkan supaya peta mendapat ruang. Elemen tersembunyi hilang kedudukan skrol, jadi ia disimpan.
   let folded = false, kept = 0;
