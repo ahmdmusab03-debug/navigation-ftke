@@ -1,0 +1,238 @@
+// Pelan satu aras sebagai SVG, dengan zum dan seret.
+window.BLOCK_COLORS = { A: "#f4a08c", B: "#6ccab8", C: "#b3a4ee", D: "#f2a8cd", E: "#86bff0", F: "#e3b778" };
+window.svgEl = function (tag, attrs, parent, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.append(e);
+  return e;
+};
+window.IndoorMap = function (el, { onPick, nameOf, t }) {
+  const s = svgEl, path = p => "M" + p.map(q => q.join(" ")).join("L") + "Z";
+  let frame = 0, last = "", key = "", svg = null, box = null, labels = [], refit = null;
+
+  const zoom = document.createElement("div");
+  zoom.className = "zoom";
+  const zoomBtn = (txt, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.dataset.k = k; zoom.append(b); return b; };
+  zoomBtn("+", "zoomIn").onclick = () => scale(1 / 1.5);
+  zoomBtn("−", "zoomOut").onclick = () => scale(1.5);
+  zoomBtn("⤢", "zoomFit").onclick = () => refit && refit();
+
+  // ---------- Kamera ----------
+  function apply() {
+    svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
+    relabel();
+  }
+  function fit([x0, y0, x1, y1], min) {
+    const W = el.clientWidth || 800, full = el.clientHeight || 500, top = Math.min(topSpace(), full / 2), H = full - top;
+    let w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * 0.5);
+    if (w / h > W / H) h = w * H / W; else w = h * W / H;
+    const u = w / W; // unit bagi setiap piksel; pelan dipusatkan di bawah bar terapung
+    box = { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2 - top * u, w, h: full * u };
+    apply();
+  }
+  function scale(k, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
+    const w = Math.max(160, Math.min(3200, box.w * k)); k = w / box.w;
+    box = { x: cx - (cx - box.x) * k, y: cy - (cy - box.y) * k, w, h: box.h * k };
+    apply();
+  }
+  const at = e => { const r = el.getBoundingClientRect(); return [box.x + (e.clientX - r.left) / r.width * box.w, box.y + (e.clientY - r.top) / r.height * box.h]; };
+  const fingers = new Map();
+  let moved = 0;
+  el.addEventListener("wheel", e => { if (!box) return; e.preventDefault(); scale(e.deltaY > 0 ? 1.18 : 1 / 1.18, ...at(e)); }, { passive: false });
+  el.addEventListener("pointerdown", e => { if (zoom.contains(e.target)) return; if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); });
+  addEventListener("pointermove", e => {
+    const p = fingers.get(e.pointerId);
+    if (!p || !box) return;
+    const u = box.w / el.clientWidth, other = [...fingers].find(([id]) => id !== e.pointerId);
+    if (other) {
+      const o = other[1], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
+      moved = 99;
+      if (d0 > 10 && d1 > 10) scale(d0 / d1, ...at({ clientX: (e.clientX + o[0]) / 2, clientY: (e.clientY + o[1]) / 2 }));
+    } else {
+      moved += Math.hypot(e.clientX - p[0], e.clientY - p[1]);
+      if (moved > 5) { box.x -= (e.clientX - p[0]) * u; box.y -= (e.clientY - p[1]) * u; svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); }
+    }
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  });
+  ["pointerup", "pointercancel"].forEach(n => addEventListener(n, e => fingers.delete(e.pointerId)));
+  el.addEventListener("click", e => { if (moved > 5 && !zoom.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // ---------- Label ----------
+  // Saiz huruf kekal pada skrin; label yang tidak muat dipendekkan, diputar atau disembunyikan.
+  function wrap(text, w, size) {
+    const lines = [], max = w / (size * 0.53);
+    for (const word of text.split(" ")) {
+      if (word.length > max) return null;
+      const l = lines[lines.length - 1];
+      if (l != null && (l + " " + word).length <= max) lines[lines.length - 1] += " " + word; else lines.push(word);
+    }
+    return lines;
+  }
+  function relabel() {
+    const u = box.w / (el.clientWidth || 800);
+    labels.forEach(l => {
+      l.g.replaceChildren();
+      const tries = [];
+      for (const px of l.minor ? [10] : [14, 11.5]) for (const rot of l.h > l.w * 1.3 ? [0, 1] : [0]) {
+        if (l.code) tries.push([px, rot, l.code, l.name]);
+        else tries.push([px, rot, null, l.name]);
+        if (l.code) tries.push([px + 2, rot, l.code, null]);
+      }
+      if (l.code) tries.push([10, 0, l.code, null], [10, 1, l.code, null]);
+      for (const [px, rot, code, name] of tries) {
+        const size = px * u, w = (rot ? l.h : l.w) - 6 * u, h = (rot ? l.w : l.h) - 4 * u;
+        const body = name ? wrap(name, w, size) : [];
+        if (!body || (code && code.length * size * 1.25 * 0.6 > w)) continue;
+        const top = code ? size * 1.3 : 0, tall = top + body.length * size * 1.12;
+        if (tall > h) continue;
+        const g = s("g", { transform: `translate(${l.x} ${l.y})${rot ? " rotate(-90)" : ""}` }, l.g);
+        let y = -tall / 2;
+        if (code) { s("text", { class: "code", y: y + size * 1.1, "font-size": size * 1.25 }, g, code); y += top; }
+        body.forEach((line, i) => s("text", { y: y + size * (0.88 + i * 1.12), "font-size": size }, g, line));
+        break;
+      }
+    });
+  }
+
+  function gap(room, d, parent) { // bukaan pintu pada dinding terdekat
+    let best = 1e9, dir = [1, 0];
+    room.p.forEach((a, i) => {
+      const b = room.p[(i + 1) % room.p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+      const k = Math.max(0, Math.min(L, (d[0] - a[0]) * ux + (d[1] - a[1]) * uy)), q = Math.hypot(a[0] + ux * k - d[0], a[1] + uy * k - d[1]);
+      if (q < best) { best = q; dir = [ux, uy]; }
+    });
+    line(d, dir, parent);
+  }
+  const line = (d, [ux, uy], parent) => s("path", { class: "door", d: `M${d[0] - ux * 13} ${d[1] - uy * 13}L${d[0] + ux * 13} ${d[1] + uy * 13}` }, parent);
+  const bounds = pts => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+  const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
+
+  return {
+    resize() { if (refit) refit(); },
+    // floorId: "DE-3"; block: blok yang difokus; step: langkah semasa atau null; goal: destinasi atau null
+    show(floorId, block, step, goal) {
+      const f = FLOORS[floorId];
+      cancelAnimationFrame(frame);
+      const oldBox = box;
+      el.replaceChildren(zoom);
+      zoom.querySelectorAll("button").forEach(b => { b.setAttribute("aria-label", t(b.dataset.k)); b.title = t(b.dataset.k); });
+      // Aras baharu masuk dari atas atau bawah, ikut arah pergerakan.
+      const [b0, f0] = last.split("-"), move = b0 !== f.building ? "in" : f.floor > f0 ? "up" : f.floor < f0 ? "down" : "";
+      last = floorId;
+      svg = s("svg", { class: move, role: "group", "aria-label": `${t("block")} ${f.building.split("").join(", ")}, ${t("floor", f.floor)}` });
+      el.prepend(svg);
+      labels = [];
+      for (const b in f.outlines) s("path", { class: "slab", d: path(f.outlines[b]), style: `--b:${BLOCK_COLORS[b]}` }, svg);
+      (f.yards || []).forEach(y => {
+        const g = s("g", { class: "yard" }, svg), [cx, cy] = y.at;
+        s("path", { d: path(y.p) }, g);
+        s("path", { class: "court", d: `M${cx - 140} ${cy - 80}h280v160h-280zM${cx} ${cy - 80}v160M${cx - 25} ${cy}a25 25 0 1 0 50 0a25 25 0 1 0 -50 0` }, g);
+        labels.push({ g: s("g", { class: "lbl minor" }, g), x: cx, y: cy - 100, w: 280, h: 36, code: null, name: t("court"), minor: true });
+      });
+
+      const nodes = Object.fromEntries(f.nodes.map(n => [n.id, n]));
+      const label = (parent, r, code, name, minor) => {
+        const b = bounds(r.p), c = nodes[r.k], simple = r.p.length === 4 && r.p[0][1] === r.p[1][1];
+        const x = c && r.d.length && c.x >= b[0] && c.x <= b[2] && c.y >= b[1] && c.y <= b[3] ? c.x : (b[0] + b[2]) / 2, y = c && x === c.x && simple === false ? c.y : (b[1] + b[3]) / 2;
+        const k = simple ? 1 : 0.68;
+        if (minor && r.at) return labels.push({ g: s("g", { class: "lbl minor" }, parent), x: r.at[0], y: r.at[1], w: 64, h: 40, code, name, minor });
+        labels.push({ g: s("g", { class: minor ? "lbl minor" : "lbl" }, parent), x, y, w: (b[2] - b[0]) * k, h: (b[3] - b[1]) * k, code, name, minor });
+      };
+      const pickable = (g, here) => {
+        const pick = () => onPick("to", here[0]);
+        g.addEventListener("click", pick);
+        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      };
+      const doors = [];
+      f.rooms.forEach(r => {
+        if (!r.p) return;
+        const here = r.k ? FACILITIES.filter(p => p.planId === floorId && p.roomKey === r.k) : [];
+        const attrs = here.length
+          ? { class: `room ${here[0].cat}` + (goal && here.includes(goal) ? " goal" : ""), tabindex: 0, role: "button", "aria-label": here.map(p => (p.label ? p.label + " " : "") + nameOf(p)).join(", ") }
+          : { class: "room blank" };
+        const g = s("g", { ...attrs, style: `--b:${BLOCK_COLORS[r.b]}` }, svg);
+        if (here.length) s("title", {}, g, here.map(nameOf).join(" / "));
+        s("path", { d: path(r.p) }, g);
+        r.d.forEach(d => doors.push([r, d]));
+        if (here.length) {
+          const short = (r.k.match(/^(WC|OKU)/) || [])[0]; // tandas
+          label(g, r, short || here[0].code, short ? null : nameOf(here[0]));
+          pickable(g, here);
+        } else if (r.n) label(g, r, null, r.n, true);
+      });
+      (f.walls || []).forEach(w => s("path", { class: "wall", d: `M${w[0].join(" ")}L${w[1].join(" ")}` }, svg));
+      doors.forEach(([r, d]) => gap(r, d, svg));
+      (f.gaps || []).forEach(d => { // bukaan pada dinding yang paling dekat
+        const far = ([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(0, Math.min(1, ((d[0] - a[0]) * (b[0] - a[0]) + (d[1] - a[1]) * (b[1] - a[1])) / L / L)); return Math.hypot(a[0] + k * (b[0] - a[0]) - d[0], a[1] + k * (b[1] - a[1]) - d[1]); };
+        gap({ p: [...f.walls].sort((a, b) => far(a) - far(b))[0] }, d, svg);
+      });
+
+      // Ruang terbuka yang juga tempat: lobi dan pentadbiran
+      f.rooms.filter(r => !r.p).forEach(r => {
+        const here = FACILITIES.filter(p => p.planId === floorId && p.roomKey === r.k);
+        const g = s("g", { class: "area" + (goal && here.includes(goal) ? " goal" : ""), tabindex: 0, role: "button", "aria-label": nameOf(here[0]) }, svg);
+        s("rect", { x: r.at[0] - 75, y: r.at[1] - 20, width: 150, height: 40, rx: 20 }, g);
+        labels.push({ g: s("g", { class: "lbl" }, g), x: r.at[0], y: r.at[1], w: 145, h: 40, code: null, name: nameOf(here[0]) });
+        pickable(g, here);
+      });
+
+      f.ways.forEach(w => {
+        const [x0, y0, x1, y1] = w.r, W = x1 - x0, H = y1 - y0, lift = w.type === "lift", g = s("g", { class: "way-" + w.type + (goal && goal.planId === floorId && goal.roomKey === w.id ? " goal" : "") }, svg);
+        s("title", {}, g, t(w.type));
+        s("rect", { class: "stairs", x: x0, y: y0, width: W, height: H }, g);
+        if (lift) s("path", { class: "stairs-line", d: `M${x0} ${y0}L${x1} ${y1}M${x1} ${y0}L${x0} ${y1}` }, g);
+        else {
+          let d = "";
+          if (H > W) for (let y = y0 + 12; y < y0 + Math.min(H, 150) - 4; y += 12) d += `M${x0 + 6} ${y}H${x1 - 6}`;
+          else for (let x = x0 + 12; x < x0 + Math.min(W, 150) - 4; x += 12) d += `M${x} ${y0 + 6}V${y1 - 6}`;
+          s("path", { class: "stairs-line", d }, g);
+        }
+        w.d.forEach(d => { const v = d[0] === x0 || d[0] === x1; line(d, v ? [0, 1] : [1, 0], g); });
+        const n = nodes[w.id];
+        labels.push({ g: s("g", { class: "lbl inv" }, g), x: n.x, y: n.y, w: W, h: H, code: null, name: t(w.type) });
+      });
+      if (f.floor === "1") f.exits.filter(e => e.at).forEach(e => {
+        const g = s("g", { class: "exit" }, svg), n = nodes[e.id];
+        s("circle", { cx: n.x, cy: n.y, r: 15 }, g);
+        s("path", { d: `M${n.x - 6} ${n.y}H${n.x + 6}M${n.x} ${n.y - 6}L${n.x + 6} ${n.y}L${n.x} ${n.y + 6}` }, g);
+        s("title", {}, g, t("entrance"));
+      });
+      let focus = grow(bounds(f.outlines[block] || Object.values(f.outlines)[0]), 25), min = 300;
+      if (step) {
+        const pts = step.path.map(id => { const { x, y, type } = Router.graph.get(id); return { x, y, type }; });
+        // Bilik: berhenti sejurus selepas pintu supaya nama bilik tidak tertutup.
+        const stop = (room, door) => {
+          if (!room || !door || room.type !== "room" || door.type !== "door") return;
+          const L = Math.hypot(room.x - door.x, room.y - door.y), k = Math.min(1, 26 / L);
+          room.x = door.x + (room.x - door.x) * k; room.y = door.y + (room.y - door.y) * k;
+        };
+        stop(pts[0], pts[1]); stop(pts[pts.length - 1], pts[pts.length - 2]);
+        const d = "M" + pts.map(p => `${p.x} ${p.y}`).join("L");
+        s("path", { class: "way casing", d }, svg);
+        const way = s("path", { class: "way", d }, svg);
+        s("path", { class: "way flow", d }, svg);
+        const end = pts[pts.length - 1];
+        if (step.kind === "toRoom") s("path", { class: "pinmark", d: "M0 0C-22 -26 -24 -34 -24 -42a24 24 0 0 1 48 0c0 8-2 16-24 42zM0 -51a9 9 0 1 0 .1 0z", transform: `translate(${end.x} ${end.y})` }, svg);
+        const me = s("circle", { class: "me", cx: pts[0].x, cy: pts[0].y, r: 13 }, svg), total = way.getTotalLength();
+        const room = f.rooms.find(r => r.p && goal && r.k === goal.roomKey && goal.planId === floorId);
+        focus = grow(bounds([...pts.map(p => [p.x, p.y]), ...(room ? room.p : [])]), 90); min = 620;
+        if (!motionOff() && total) {
+          let t0 = 0;
+          const tick = now => {
+            t0 = t0 || now + 400;
+            const k = Math.max(0, Math.min(1, (now - t0) / STEP_MS)), p = way.getPointAtLength(total * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)));
+            me.setAttribute("cx", p.x); me.setAttribute("cy", p.y);
+            if (k < 1) frame = requestAnimationFrame(tick);
+          };
+          frame = requestAnimationFrame(tick);
+        }
+      }
+      refit = () => fit(focus, min);
+      // Kekalkan zum pengguna apabila paparan yang sama dilukis semula (contoh: tukar bahasa).
+      const now = [floorId, block, step ? step.path.join() : "", goal ? goal.id : ""].join("|");
+      if (now === key && oldBox) apply(); else refit();
+      key = now;
+    },
+  };
+};

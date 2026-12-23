@@ -1,0 +1,141 @@
+// Paparan isometrik: semua blok FTKE terpisah, atau satu blok dengan empat aras terangkat.
+window.BlocksMap = function (el, { onView, nameOf, t }) {
+  const s = svgEl, TALL = 3.2, STEP = 4.2;
+  // Anjakan setiap blok apabila terpisah (meter: timur, selatan) dan turutan lukisan dari belakang ke depan.
+  const APART = { F: [-4, 6], E: [0, -3], D: [-9, 9], A: [20, 2], B: [-12, 24], C: [16, 22] };
+
+  // Kedudukan huruf blok, dalam koordinat pelan (pada bumbung)
+  const LETTER = { A: [1180, 320], B: [420, 890], C: [1080, 800], D: [560, 820], E: [745, 200], F: [690, 430] };
+
+  // Koordinat pelan -> meter pada tapak (asal di barat laut Blok E)
+  function world(b, f) {
+    const [ox, oy, m, my = m] = { DE: [0.78, -2.1, 0.0649], ABC: [11.4, 29.4, 0.0512, 0.0591], F: [10.8, -51.7, 0.06] }[PLAN_OF[b]];
+    // Pelan Blok F Aras 2-4 dilukis lebih dalam daripada Aras 1; di sini ia dipadankan dengan tapak Aras 1.
+    const deep = b === "F" ? Math.max(...f.outlines.F.map(p => p[1])) : 0, k = b === "F" ? (438 - 165) / (deep - 165) : 1;
+    return ([x, y]) => [ox + x * m, oy + (y > 165 ? 165 + (y - 165) * k : y) * my];
+  }
+  const iso = tilt => ([x, y], z = 0) => [(x - y) * 0.8, (x + y) * tilt - z];
+  const d = pts => "M" + pts.map(p => p.map(v => v.toFixed(2)).join(" ")).join("L") + "Z";
+
+  // Satu kepingan aras: dinding tepi, lantai, kemudian bilik.
+  function slab(g, outline, z, I, h) {
+    outline.forEach((p, i) => {
+      const q = outline[(i + 1) % outline.length], lit = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
+      s("path", { class: "side" + (lit ? " lit" : ""), d: d([I(p, z), I(q, z), I(q, z - h), I(p, z - h)]) }, g);
+    });
+    s("path", { class: "top", d: d(outline.map(p => I(p, z))) }, g);
+  }
+  function rooms(g, f, b, W, z, I, goal) {
+    (f.yards || []).forEach(y => s("path", { class: "cell yard-cell", d: d(y.p.map(p => I(W(p), z))) }, g));
+    f.rooms.filter(r => r.p && r.b === b).forEach(r => {
+      const here = r.k ? FACILITIES.filter(p => p.planId === f.id && p.roomKey === r.k) : [];
+      s("path", { class: "cell" + (here.length ? " named" : "") + (goal && here.includes(goal) ? " goal" : ""), d: d(r.p.map(p => I(W(p), z))) }, g);
+    });
+    f.ways.filter(w => w.b === b).forEach(w => {
+      const [x0, y0, x1, y1] = w.r;
+      s("path", { class: "cell stair", d: d([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(p => I(W(p), z))) }, g);
+    });
+  }
+  function button(g, name, go) {
+    g.setAttribute("tabindex", 0); g.setAttribute("role", "button"); g.setAttribute("aria-label", name);
+    g.addEventListener("click", go);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  }
+  function frame(svg, pts, [l, tp, r, b]) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const H = Math.max(el.clientHeight || 500, 200), top = Math.min(topSpace(), H / 2), tall = Math.max(...ys) + b - Math.min(...ys);
+    const x = Math.min(...xs) - l, y = Math.min(...ys) - Math.max(tp, tall * top / (H - top)); // ruang bar dan nota terapung
+    svg.setAttribute("viewBox", `${x} ${y} ${Math.max(...xs) + r - x} ${Math.max(...ys) + b - y}`);
+  }
+  // Mula bercantum, kemudian bergerak ke kedudukan terpisah.
+  const spread = (items, animate) => {
+    const go = () => items.forEach(([g, x, y]) => { g.style.transform = `translate(${x}px, ${y}px)`; });
+    if (!animate) return go();
+    items.forEach(([g]) => { g.style.transform = "translate(0px, 0px)"; });
+    el.getBoundingClientRect();
+    setTimeout(go, 60);
+  };
+
+  function overview(goal, animate) {
+    const svg = s("svg", { role: "group", "aria-label": "FTKE" }, el), I = iso(0.46), pts = [], items = [];
+    ["F", "E", "D", "A", "B", "C"].forEach((b, n) => {
+      const g = s("g", { class: "blk" + (goal && goal.block === b ? " has-goal" : ""), style: `--b:${BLOCK_COLORS[b]};transition-delay:${n * 60}ms` }, svg);
+      let sign = [0, 0], z = 0;
+      FLOOR_LIST.forEach((fl, i) => {
+        const f = FLOORS[`${PLAN_OF[b]}-${fl}`], W = world(b, f), outline = f.outlines[b].map(W);
+        slab(g, outline, (i + 1) * STEP, I, TALL);
+        if (i === 3 || (b === "F" && !i)) rooms(g, f, b, W, (i + 1) * STEP, I, null);
+        // Huruf diletak pada bumbung terbesar yang kelihatan (Blok D hanya penuh sehingga Aras 3).
+        if (i === (b === "D" ? 2 : 3)) { sign = W(LETTER[b]); z = (i + 1) * STEP; }
+      });
+      const off = I(APART[b]);
+      const c = I(sign, z), tag = s("g", { class: "letter", transform: `translate(${c[0]} ${c[1]})` }, g);
+      s("rect", { x: -6, y: -6, width: 12, height: 12, rx: 1.2 }, tag);
+      s("text", { y: 3.5, "font-size": 9.8 }, tag, b);
+      button(g, `${t("block")} ${b}`, () => onView(b));
+      items.push([g, off[0], off[1]]);
+      const low = FLOORS[`${PLAN_OF[b]}-1`], base = low.outlines[b].map(world(b, low));
+      base.forEach(p => { const a = I(p, 0), z = I(p, 4 * STEP); pts.push([a[0] + off[0], a[1] + off[1]], [z[0] + off[0], z[1] + off[1]]); });
+    });
+    frame(svg, pts, [6, 6, 6, 6]);
+    spread(items, animate);
+  }
+
+  function stack(b, goal, animate) {
+    const svg = s("svg", { role: "group", "aria-label": `${t("block")} ${b}` }, el), I = iso(0.4), pts = [], items = [];
+    const floors = FLOOR_LIST.map(fl => FLOORS[`${PLAN_OF[b]}-${fl}`]);
+    const Ws = floors.map(f => world(b, f));
+    const outs = floors.map(f => f.outlines[b].map(Ws[floors.indexOf(f)]));
+    const xs = outs[0].map(p => I(p)[0]);
+    // Jarak antara aras ikut kedalaman aras di bawahnya, supaya Aras 1 Blok F tidak tertutup.
+    const lift = [0];
+    outs.slice(0, -1).forEach((o, i) => { const v = o.map(p => I(p)[1]); lift.push(lift[i] + Math.max(17, (Math.max(...v) - Math.min(...v)) * (floors[i].yards ? 0.85 : 0.62))); });
+    const size = Math.max(2.3, (Math.max(...xs) - Math.min(...xs)) / 34);
+    const left = Math.min(...xs);
+    // Garis putus-putus menunjukkan tangga dan lif yang menyambung aras.
+    const links = s("g", { class: "links" });
+    floors.forEach((f, i) => {
+      if (i) f.ways.filter(w => w.b === b && floors[i - 1].ways.some(o => o.id === w.id)).forEach(w => {
+        const o = floors[i - 1].ways.find(x => x.id === w.id), mid = (r, W) => W([(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]);
+        const p = I(mid(o.r, Ws[i - 1])), q = I(mid(w.r, Ws[i]));
+        s("path", { class: w.type, d: `M${p[0]} ${p[1] - lift[i - 1]}L${q[0]} ${q[1] - lift[i]}` }, links);
+      });
+    });
+    floors.forEach((f, i) => {
+      const g = s("g", { class: "blk layer" + (goal && goal.planId === f.id && goal.block === b ? " has-goal" : ""), style: `--b:${BLOCK_COLORS[b]};transition-delay:${i * 90}ms` }, svg);
+      slab(g, outs[i], 0, I, 1.4);
+      rooms(g, f, b, Ws[i], 0, I, goal);
+      const seen = new Set();
+      f.nodes.filter(n => n.type === "room" && n.b === b && !seen.has(n.id) && seen.add(n.id)).forEach(n => {
+        const p = FACILITIES.find(x => x.planId === f.id && x.roomKey === n.id);
+        if (!p || !p.code) return;
+        const c = I(Ws[i]([n.x, n.y]));
+        s("text", { class: "tag", x: c[0], y: c[1] + size * 0.3, "font-size": size * 0.82 }, g, p.code);
+      });
+      const y = I(outs[0].reduce((a, p) => (I(p)[0] < I(a)[0] ? p : a)))[1], sign = s("g", { class: "level", transform: `translate(${left - size * 5.4} ${y - size * 0.95})` }, g);
+      s("rect", { width: size * 4.7, height: size * 1.9, rx: size * 0.2 }, sign);
+      s("text", { x: size * 2.35, y: size * 1.36, "font-size": size * 1.15 }, sign, t("floor", f.floor));
+      button(g, `${t("block")} ${b}, ${t("floor", f.floor)}`, () => onView(`${b}-${f.floor}`));
+      items.push([g, 0, -lift[i]]);
+      outs[i].forEach(p => { const a = I(p); pts.push([a[0], a[1] - lift[i]]); });
+      pts.push([left - size * 5.4, y - lift[i]]);
+    });
+    svg.append(links);
+    frame(svg, pts, [size, size, size, size * 1.6]);
+    spread(items, animate);
+  }
+
+  let last = "", lastGoal = null;
+  return {
+    // view: "ftke" atau huruf blok
+    show(view, goal) {
+      el.replaceChildren();
+      const animate = !motionOff() && view !== last;
+      last = view; lastGoal = goal;
+      if (view === "ftke") overview(goal, animate); else stack(view, goal, animate);
+      el.classList.toggle("fresh", animate);
+    },
+    resize() { if (last) this.show(last, lastGoal); },
+    leave() { last = ""; el.replaceChildren(); },
+  };
+};

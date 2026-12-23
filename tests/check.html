@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ms">
+<meta charset="utf-8">
+<title>Semakan</title>
+<style>body{font:15px/1.5 system-ui;margin:2rem;max-width:60rem}.ok{color:#0a6b2d}.bad{color:#b00020;font-weight:700}</style>
+<h1>Semakan data dan laluan</h1>
+<ul id="out"></ul>
+<script src="../js/data/campus-osm.js"></script>
+<script src="../js/data/campus.js"></script>
+<script src="../js/data/facilities.js"></script>
+<script src="../js/data/plans.js"></script>
+<script src="../js/data/photos.js"></script>
+<script src="../js/schematic.js"></script>
+<script src="../js/router.js"></script>
+<script>
+let failed = 0;
+function check(name, problems) {
+  const li = document.createElement("li");
+  const bad = problems.length > 0;
+  failed += bad;
+  li.className = bad ? "bad" : "ok";
+  li.textContent = (bad ? "GAGAL: " : "LULUS: ") + name + (bad ? " → (" + problems.length + ") " + problems.slice(0, 12).join("; ") : "");
+  out.append(li);
+}
+const all = [...FACILITIES, ...LANDMARKS];
+const place = id => all.find(p => p.id === id);
+const go = (a, b, o) => Router.route(place(a), place(b), o);
+const kinds = (a, b, o) => go(a, b, o).steps.map(s => s.kind).filter(k => k !== "walk");
+const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want) ? [] : [JSON.stringify(got)]);
+
+check("Id unik", all.map(p => p.id).filter((id, i, a) => a.indexOf(id) !== i));
+check("Setiap tempat ada nod pada pelan", all.filter(p => !Router.graph.has(Router.placeNode(p))).map(p => p.id));
+check("Setiap bilik bernama dalam pelan ada tempat", Object.values(FLOORS).flatMap(f => f.rooms.filter(r => r.k && !FACILITIES.some(p => p.planId === f.id && p.roomKey === r.k)).map(r => f.id + ":" + r.k)));
+check("Bilik berada di blok yang betul", FACILITIES.filter(p => !p.approx && !FLOORS[p.planId].nodes.some(n => n.id === p.roomKey && n.b === p.block)).map(p => p.id));
+check("Sambungan aras merujuk nod sebenar", Object.values(FLOORS).flatMap(f => {
+  const ids = new Set(f.nodes.map(n => n.id));
+  return f.edges.filter(e => !ids.has(e[0]) || !ids.has(e[1])).map(e => f.id + ":" + e);
+}));
+
+// Aras ikut papan direktori FTKE (pelan kawasan, Mei 2024)
+const board = {
+  A: ["BK2", "BSS SSW", "BSP", ""], B: ["BK1", "BB1", "BB2", ""], C: ["AKAD PETI", "ADMIN DEKAN TD KJ", "MESY BELM BELG DIP ISO", "PS BTM SSL"],
+  D: ["EMD PV", "PAP CIA XINYI", "ME7 BPS2", ""],
+  E: ["ME1 ME2 BK3 CLEAR SPL ME18 ME19 KOMP", "ME3 ME12 BK4 BK9 BK10 SPW MPSM BPS1 MP2", "ME11 ME16 BK5 BK11 BK12 BT6 ME20 ME21", "ME17 ME13 BK6 BK13 BK14 BT7 MP3"],
+  F: ["BE25 ME24 ME4 ME9-D ME9-A ME10 ME22 ME23 BE26 ME27", "BBT", "ME5 ME6 BK15 BK16 REAT", "ME29 ME15 ME14"],
+};
+check("Blok dan aras sepadan dengan papan direktori", Object.entries(board).flatMap(([b, fl]) => fl.flatMap((ids, i) => ids.split(" ").filter(Boolean).filter(id => { const p = place(id); return !p || p.block !== b || p.floor !== String(i + 1); }))));
+
+// Geometri
+const cross = (a, b, c, d) => { // persilangan sebenar, bukan sekadar bersentuh
+  const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return o(a, b, c) * o(a, b, d) < -1 && o(c, d, a) * o(c, d, b) < -1;
+};
+const inside = ([x, y], p) => p.reduce((r, [x1, y1], i) => { const [x2, y2] = p[(i + 1) % p.length]; return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !r : r; }, false);
+// Kecilkan poligon 3 unit ke dalam, ikut normal setiap sisi supaya bilik berbentuk L juga betul.
+const shrink = p => {
+  const area = p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0), k = area > 0 ? 3 : -3;
+  const n = p.map(([x, y], i) => { const [u, v] = p[(i + 1) % p.length], L = Math.hypot(u - x, v - y); return [-(v - y) / L * k, (u - x) / L * k]; });
+  return p.map(([x, y], i) => { const a = n[(i + p.length - 1) % p.length], b = n[i], m = 1 + (a[0] * b[0] + a[1] * b[1]) / 9; return [x + (a[0] + b[0]) / m, y + (a[1] + b[1]) / m]; });
+};
+const sides = p => p.map((a, i) => [a, p[(i + 1) % p.length]]);
+check("Bilik tidak bertindih", Object.values(FLOORS).flatMap(f => {
+  const rs = f.rooms.filter(r => r.p), bad = [];
+  rs.forEach((a, i) => rs.slice(i + 1).forEach((b, j) => {
+    const A = shrink(a.p), B = shrink(b.p);
+    if (A.some(q => inside(q, B)) || B.some(q => inside(q, A)) || sides(A).some(s => sides(B).some(t => cross(...s, ...t)))) bad.push(`${f.id}:${a.k || a.n || "#" + i}×${b.k || b.n || "#" + (i + j + 1)}`);
+  }));
+  return bad;
+}));
+check("Pintu berada pada dinding biliknya", Object.values(FLOORS).flatMap(f => f.rooms.filter(r => r.p).flatMap(r => r.d.filter(d => Math.min(...sides(r.p).map(([a, b]) => {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.max(0, Math.min(1, ((d[0] - a[0]) * (b[0] - a[0]) + (d[1] - a[1]) * (b[1] - a[1])) / L / L));
+  return Math.hypot(a[0] + t * (b[0] - a[0]) - d[0], a[1] + t * (b[1] - a[1]) - d[1]);
+})) > 6).map(d => `${f.id}:${r.k || r.n || "bilik"}@${d.map(Math.round)}`))));
+check("Laluan tidak menembusi bilik atau dinding", Object.values(FLOORS).flatMap(f => {
+  const at = Object.fromEntries(f.nodes.map(n => [n.id, [n.x, n.y]])), bad = [];
+  f.edges.forEach(([a, b]) => {
+    if (!at[a] || !at[b]) return;
+    f.rooms.filter(r => r.p && r.k !== a && r.k !== b).forEach(r => {
+      const p = shrink(r.p), m = [(at[a][0] + at[b][0]) / 2, (at[a][1] + at[b][1]) / 2];
+      if (inside(m, p) || inside(at[a], p) || inside(at[b], p) || sides(p).some(s => cross(at[a], at[b], ...s))) bad.push(`${f.id}:${a}–${b} ∩ ${r.k || r.n || r.p[0]}`);
+    });
+    (f.walls || []).forEach(w => {
+      if (cross(at[a], at[b], ...w) && !(f.gaps || []).some(g => Math.abs((at[b][0] - at[a][0]) * (g[1] - at[a][1]) - (at[b][1] - at[a][1]) * (g[0] - at[a][0])) / Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]) < 14)) bad.push(`${f.id}:${a}–${b} ∩ dinding ${w}`);
+    });
+  });
+  return bad;
+}));
+
+// Capaian: graf tidak berarah, jadi satu komponen = semua boleh dicapai dari semua.
+const seen = new Set(["o" + FTKE_ARRIVAL_NODE]), queue = [...seen];
+while (queue.length) for (const e of Router.graph.get(queue.pop()).adj) if (!seen.has(e.to)) { seen.add(e.to); queue.push(e.to); }
+check("Tiada nod terputus", [...Router.graph.keys()].filter(id => !seen.has(id)));
+
+const bad = [];
+for (const f of FACILITIES) for (const s of [place("L546522580"), place("ME1"), place("BK1"), place("ME14"), place("BSP"), place("ME7")]) {
+  if (s === f) continue;
+  const r = Router.route(s, f);
+  if (!r) bad.push(s.id + "→" + f.id);
+  else if (!r.same && r.steps[r.steps.length - 1].kind !== "toRoom") bad.push(s.id + "→" + f.id + " tidak tamat di bilik");
+}
+for (const l of LANDMARKS) if (!Router.route(l, place("ME11"))) bad.push(l.id + "→ME11");
+check("Laluan ke setiap tempat", bad);
+check("Laluan tidak memintas melalui bilik lain", FACILITIES.flatMap(f => ["ME1", "BK1", "ME7"].flatMap(id => {
+  const r = f.id === id ? null : Router.route(place(id), f);
+  return r && !r.same && r.path.slice(1, -1).some(n => Router.graph.get(n).type === "room") ? [id + "→" + f.id] : [];
+})));
+
+same("Perpustakaan→ME11: cari blok, naik, bilik", kinds("L546522580", "ME11"), ["findBlock", "level", "toRoom"]);
+same("Perpustakaan→ME11 menyebut Aras 3", go("L546522580", "ME11").steps.find(s => s.kind === "level").target, "3");
+same("ME7→ME11: D ke E tanpa keluar atau tukar aras", kinds("ME7", "ME11"), ["toRoom"]);
+same("BK1→Dekan: kekal dalam A/B/C", kinds("BK1", "DEKAN"), ["level", "toRoom"]);
+same("ME1→ME13: Aras 1 terus ke Aras 4", [kinds("ME1", "ME13"), go("ME1", "ME13").steps[0].target], [["level", "toRoom"], "4"]);
+same("ME1→ME13 tanpa tangga: tiada laluan", go("ME1", "ME13", { avoidStairs: true }), null);
+same("ME1→ME11 tanpa tangga: guna lif", go("ME1", "ME11", { avoidStairs: true }).steps.map(s => s.via).filter(Boolean), ["lift"]);
+same("BK1→Pusat Sumber tanpa tangga: guna lif", go("BK1", "PS", { avoidStairs: true }).steps.map(s => s.via).filter(Boolean), ["lift"]);
+same("ME7→ME14: keluar, masuk F", kinds("ME7", "ME14"), ["level", "exit", "findBlock", "level", "toRoom"]);
+check("Laluan antara tempat di kampus kekal di luar bangunan FTKE", LANDMARKS.flatMap(l => {
+  const p = Router.shortest("o" + l.node, "o" + FTKE_ARRIVAL_NODE);
+  return !p || p.some(n => !Router.graph.get(n).out) ? [l.id] : [];
+}));
+// Ambil titik setiap ~1/20 panjang pada setiap laluan luar dan pastikan ia tidak jatuh di dalam mana-mana blok.
+const within = ([y, x], ring) => ring.reduce((c, [y1, x1], i) => { const [y2, x2] = ring[(i + 1) % ring.length]; return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !c : c; }, false);
+check("Laluan luar tidak menembusi Blok A-F", [...Router.graph.entries()].filter(([, n]) => n.out).flatMap(([id, n]) => n.adj.map(e => [e.to, Router.graph.get(e.to)]).filter(([to, m]) => m.out && id < to).flatMap(([to, m]) =>
+  Object.keys(BLOCK_SHAPES).filter(b => BLOCK_SHAPES[b].some(r => Array.from({ length: 21 }, (_, i) => i / 20).some(k => within([n.lat + (m.lat - n.lat) * k, n.lon + (m.lon - n.lon) * k], r)))).map(b => `${id}-${to} (Blok ${b})`))));
+same("Blok F: semua aras daripada pelan rasmi", FLOOR_LIST.map(f => FLOORS["F-" + f].source), ["plan", "plan", "plan", "plan"]);
+same("ME29→BE25 tanpa tangga: tiada lif di Blok F", go("ME29", "BE25", { avoidStairs: true }), null);
+same("Perpustakaan→BE25 tanpa tangga: masuk terus", go("L546522580", "BE25", { avoidStairs: true }).steps.map(s => s.via).filter(Boolean), []);
+same("ME29→ME14: kekal di Aras 4 Blok F", kinds("ME29", "ME14"), ["toRoom"]);
+check("PV dan EMD ialah bilik berbeza", go("PV", "EMD").same ? ["dianggap sama"] : []);
+
+const h = document.createElement("h2");
+h.textContent = failed ? failed + " semakan gagal" : "Semua semakan lulus";
+document.body.append(h);
+document.title = failed ? "GAGAL" : "LULUS";
+</script>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cari Bilik FTKE UTeM</title>
+<meta name="description" content="Cari jalan ke makmal, bilik kuliah, surau dan pejabat di FTKE, UTeM.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23ffc61a'/%3E%3Cpath d='M9 25V7h14M9 16h11' stroke='%23161b22' stroke-width='4.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <section class="panel">
+    <header class="top">
+      <h1><img src="images/logo-ftke.png" width="232" height="180" alt="FTKE"> <span class="sr" data-t="title"></span></h1>
+      <button type="button" class="motion" id="motion"></button>
+      <div class="lang" role="group" aria-label="Bahasa / Language">
+        <button type="button" data-lang="ms">BM</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <form class="search" id="search" autocomplete="off">
+      <div class="field">
+        <label for="from" data-t="from"></label>
+        <input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list">
+        <button type="button" class="clear" data-clear="from" hidden>×</button>
+        <ul id="from-list" role="listbox" hidden></ul>
+      </div>
+      <button type="button" class="swap" id="swap">⇅</button>
+      <div class="field">
+        <label for="to" data-t="to"></label>
+        <input id="to" role="combobox" aria-expanded="false" aria-controls="to-list" aria-autocomplete="list">
+        <button type="button" class="clear" data-clear="to" hidden>×</button>
+        <ul id="to-list" role="listbox" hidden></ul>
+      </div>
+      <label class="avoid"><input type="checkbox" id="avoid"><i></i><span data-t="avoid"></span></label>
+    </form>
+
+    <div class="directory" id="directory" tabindex="-1">
+      <div class="chips" id="chips"></div>
+      <div class="places" id="places"></div>
+      <p class="source"><span data-t="source"></span> <a href="https://ftke.utem.edu.my/en/about/facilities.html" target="_blank" rel="noopener">ftke.utem.edu.my</a></p>
+    </div>
+
+    <div class="route" id="route" hidden>
+      <p class="summary" id="summary"></p>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </section>
+
+  <main class="stage">
+    <nav class="views" id="views"></nav>
+    <div class="canvas">
+      <div id="map"></div>
+      <div id="blocks" hidden></div>
+      <div id="plan" hidden></div>
+      <p class="badge" id="badge" hidden></p>
+    </div>
+    <div class="opening-title" id="opening" hidden>
+      <p class="big" data-t="title"></p>
+      <p data-t="openingSub"></p>
+      <button type="button" id="skip" data-t="skip"></button>
+    </div>
+    <section class="card" id="card" aria-live="polite" hidden></section>
+  </main>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/data/campus-osm.js"></script>
+<script src="js/data/campus.js"></script>
+<script src="js/data/facilities.js"></script>
+<script src="js/data/plans.js"></script>
+<script src="js/data/photos.js"></script>
+<script src="js/schematic.js"></script>
+<script src="js/router.js"></script>
+<script src="js/map-indoor.js"></script>
+<script src="js/map-blocks.js"></script>
+<script src="js/map-outdoor.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
